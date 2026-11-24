@@ -9,6 +9,7 @@ import {
   MenuBookIcon,
   ProgressActivityIcon,
 } from "@/components/icons";
+import { Logo } from "@/components/logo";
 import { PdfDropzone } from "@/components/pdf-dropzone";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -76,7 +77,8 @@ export function ReaderApp() {
 
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-10 overflow-auto px-6 py-16 text-center">
-      <div className="flex max-w-xl flex-col gap-4">
+      <div className="flex max-w-xl flex-col items-center gap-4">
+        <Logo className="mb-2 h-16 w-auto" />
         <h1 className="text-4xl font-semibold tracking-tight text-balance">
           Read PDFs without the clutter. Listen when your eyes need a break.
         </h1>

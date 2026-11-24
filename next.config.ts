@@ -1,7 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
@@ -9,6 +8,20 @@ const nextConfig: NextConfig = {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],
         as: "*.css",
+      },
+      // Import SVGs (Material Symbols) as React components that inherit
+      // the current text color and scale with font size or size-* classes.
+      "*.svg": {
+        loaders: [
+          {
+            loader: "@svgr/webpack",
+            options: {
+              icon: true,
+              svgProps: { fill: "currentColor", "aria-hidden": "true" },
+            },
+          },
+        ],
+        as: "*.js",
       },
     },
   },

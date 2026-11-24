@@ -1,36 +1,57 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Effortless Reading
 
-## Getting Started
+Upload a PDF, read it in a clean, distraction-free view, and listen to it with
+free text-to-speech that runs entirely in your browser.
 
-First, run the development server:
+> **Status:** early development. The project scaffold is in place; features land
+> one pull request at a time (see the roadmap below).
+
+## Why
+
+- **Free and private.** Text-to-speech uses [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M)
+  via [`kokoro-js`](https://www.npmjs.com/package/kokoro-js), an open-weight
+  model that runs on your device (WebGPU, with a WASM fallback). No API keys,
+  no servers, and your PDFs never leave your machine.
+- **Built for reading.** PDF text is reflowed into a comfortable reading view
+  instead of fixed pages.
+
+## Roadmap
+
+- [x] Project scaffold (Next.js, TypeScript, Tailwind CSS, shadcn/ui)
+- [ ] PDF upload and text extraction
+- [ ] Reading mode (typography, light/sepia/dark themes)
+- [ ] Text-to-speech with sentence highlighting
+- [ ] Local library with reading position (IndexedDB)
+
+## Tech stack
+
+- [Next.js](https://nextjs.org) (App Router) + TypeScript
+- [Tailwind CSS](https://tailwindcss.com) v4
+- [shadcn/ui](https://ui.shadcn.com) components
+
+## Getting started
+
+Requires Node.js 20 or newer.
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Command         | What it does                     |
+| --------------- | -------------------------------- |
+| `npm run dev`   | Start the dev server             |
+| `npm run build` | Build for production             |
+| `npm run start` | Serve the production build       |
+| `npm run lint`  | Lint the code with ESLint        |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Contributing
 
-## Learn More
+Issues and pull requests are welcome. Please open an issue first for larger
+changes so we can agree on the approach.
 
-To learn more about Next.js, take a look at the following resources:
+## License
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+[MIT](./LICENSE)

@@ -8,14 +8,17 @@ free text-to-speech that runs entirely in your browser.
 - **Private by design.** PDFs are opened on your device and never uploaded.
 - **Faithful pages.** Pages render exactly as published, including code,
   images and diagrams, with page numbers, zoom and selectable text.
-- **Free text-to-speech** _(planned)_. Uses [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M),
-  an open-weight model that runs in the browser. No API keys or servers.
+- **Free text-to-speech.** Reads the document aloud with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M),
+  an open-weight model that runs in your browser, highlighting each sentence
+  as it is read. Running headers, page numbers and code listings are skipped.
+  No API keys or servers: the model (about 326 MB with WebGPU, 92 MB without)
+  is downloaded once from Hugging Face and cached by the browser.
 
 ## Roadmap
 
 - [x] PDF upload and page viewer
 - [ ] Reading mode (light/sepia/dark themes, outline, resume position)
-- [ ] Text-to-speech with sentence highlighting
+- [x] Text-to-speech with sentence highlighting
 - [ ] Local library
 
 ## Getting started
@@ -35,13 +38,14 @@ Then open [http://localhost:3000](http://localhost:3000).
 | `npm run build` | Build for production       |
 | `npm run start` | Serve the production build |
 | `npm run lint`  | Lint the code              |
+| `npm test`      | Run unit tests             |
 
 ## Built with
 
 [Next.js](https://nextjs.org), [TypeScript](https://www.typescriptlang.org),
 [Tailwind CSS](https://tailwindcss.com), [shadcn/ui](https://ui.shadcn.com),
-[Material Symbols](https://fonts.google.com/icons) and
-[PDF.js](https://mozilla.github.io/pdf.js/).
+[Material Symbols](https://fonts.google.com/icons), [PDF.js](https://mozilla.github.io/pdf.js/)
+and [Kokoro](https://github.com/hexgrad/kokoro) via [kokoro-js](https://www.npmjs.com/package/kokoro-js).
 
 ## Contributing
 

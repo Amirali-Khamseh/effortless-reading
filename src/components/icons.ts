@@ -9,7 +9,12 @@ export { default as HeadphonesIcon } from "@material-symbols/svg-400/rounded/hea
 export { default as KeyboardArrowDownIcon } from "@material-symbols/svg-400/rounded/keyboard_arrow_down.svg";
 export { default as KeyboardArrowUpIcon } from "@material-symbols/svg-400/rounded/keyboard_arrow_up.svg";
 export { default as MenuBookIcon } from "@material-symbols/svg-400/rounded/menu_book.svg";
+export { default as PauseIcon } from "@material-symbols/svg-400/rounded/pause.svg";
+export { default as PlayArrowIcon } from "@material-symbols/svg-400/rounded/play_arrow.svg";
 export { default as ProgressActivityIcon } from "@material-symbols/svg-400/rounded/progress_activity.svg";
+export { default as SkipNextIcon } from "@material-symbols/svg-400/rounded/skip_next.svg";
+export { default as SkipPreviousIcon } from "@material-symbols/svg-400/rounded/skip_previous.svg";
+export { default as StopIcon } from "@material-symbols/svg-400/rounded/stop.svg";
 export { default as UnfoldMoreIcon } from "@material-symbols/svg-400/rounded/unfold_more.svg";
 export { default as UploadFileIcon } from "@material-symbols/svg-400/rounded/upload_file.svg";
 export { default as ZoomInIcon } from "@material-symbols/svg-400/rounded/zoom_in.svg";

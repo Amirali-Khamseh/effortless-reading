@@ -1,0 +1,233 @@
+"use client";
+
+import "pdfjs-dist/web/pdf_viewer.css";
+
+import { useEffect, useRef, useState } from "react";
+import type { PDFDocumentProxy } from "pdfjs-dist";
+import type { PDFViewer as PdfjsViewer } from "pdfjs-dist/web/pdf_viewer.mjs";
+
+import {
+  CloseIcon,
+  KeyboardArrowDownIcon,
+  KeyboardArrowUpIcon,
+  ZoomInIcon,
+  ZoomOutIcon,
+} from "@/components/icons";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { loadPdfjs } from "@/lib/pdf/pdfjs";
+
+const FIT_MODES = ["auto", "page-width", "page-fit"];
+
+const ZOOM_OPTIONS = [
+  { value: "auto", label: "Automatic" },
+  { value: "page-width", label: "Fit width" },
+  { value: "page-fit", label: "Fit page" },
+  ...[0.5, 0.75, 1, 1.25, 1.5, 2, 3].map((scale) => ({
+    value: String(scale),
+    label: `${scale * 100}%`,
+  })),
+];
+
+type Zoom = { value: string; scale: number };
+
+type PdfViewerProps = {
+  pdf: PDFDocumentProxy;
+  title: string;
+  onClose: () => void;
+};
+
+export function PdfViewer({ pdf, title, onClose }: PdfViewerProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const viewerRef = useRef<PdfjsViewer | null>(null);
+  const [page, setPage] = useState(1);
+  const [zoom, setZoom] = useState<Zoom>({ value: "auto", scale: 1 });
+  const pageCount = pdf.numPages;
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    let cancelled = false;
+    let viewer: PdfjsViewer | null = null;
+
+    void loadPdfjs().then(({ viewer: lib }) => {
+      if (cancelled) return;
+
+      const eventBus = new lib.EventBus();
+      const linkService = new lib.PDFLinkService({
+        eventBus,
+        externalLinkTarget: lib.LinkTarget.BLANK,
+        externalLinkRel: "noopener noreferrer nofollow",
+      });
+      viewer = new lib.PDFViewer({ container, eventBus, linkService });
+      linkService.setViewer(viewer);
+
+      eventBus.on("pagesinit", () => {
+        if (viewer) viewer.currentScaleValue = "auto";
+      });
+      eventBus.on("pagechanging", ({ pageNumber }: { pageNumber: number }) =>
+        setPage(pageNumber),
+      );
+      eventBus.on(
+        "scalechanging",
+        ({ scale, presetValue }: { scale: number; presetValue?: string }) =>
+          setZoom({ value: presetValue ?? String(scale), scale }),
+      );
+
+      viewer.setDocument(pdf);
+      linkService.setDocument(pdf, null);
+      viewerRef.current = viewer;
+    });
+
+    // Keep fit-to-width/page modes fitted when the window is resized.
+    const resizeObserver = new ResizeObserver(() => {
+      const current = viewerRef.current;
+      if (current && FIT_MODES.includes(current.currentScaleValue)) {
+        current.currentScaleValue = current.currentScaleValue;
+      }
+    });
+    resizeObserver.observe(container);
+
+    return () => {
+      cancelled = true;
+      resizeObserver.disconnect();
+      viewer?.setDocument(null);
+      viewerRef.current = null;
+    };
+  }, [pdf]);
+
+  const goToPage = (pageNumber: number) => {
+    const viewer = viewerRef.current;
+    if (!viewer) return;
+    viewer.currentPageNumber = Math.min(Math.max(1, pageNumber), pageCount);
+  };
+
+  const zoomLabel =
+    ZOOM_OPTIONS.find((option) => option.value === zoom.value)?.label ??
+    `${Math.round(zoom.scale * 100)}%`;
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="bg-background flex h-12 shrink-0 items-center gap-2 border-b px-3">
+        <h1 className="min-w-0 flex-1 truncate text-sm font-medium" title={title}>
+          {title}
+        </h1>
+
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Previous page"
+            disabled={page <= 1}
+            onClick={() => goToPage(page - 1)}
+          >
+            <KeyboardArrowUpIcon />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Next page"
+            disabled={page >= pageCount}
+            onClick={() => goToPage(page + 1)}
+          >
+            <KeyboardArrowDownIcon />
+          </Button>
+          <PageInput key={page} page={page} pageCount={pageCount} onSubmit={goToPage} />
+        </div>
+
+        <div className="hidden items-center gap-1 sm:flex">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Zoom out"
+            onClick={() => viewerRef.current?.decreaseScale()}
+          >
+            <ZoomOutIcon />
+          </Button>
+          <Select
+            value={zoom.value}
+            onValueChange={(value) => {
+              if (viewerRef.current && value) {
+                viewerRef.current.currentScaleValue = value;
+              }
+            }}
+          >
+            <SelectTrigger size="sm" className="w-32" aria-label="Zoom">
+              <SelectValue>{() => zoomLabel}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {ZOOM_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Zoom in"
+            onClick={() => viewerRef.current?.increaseScale()}
+          >
+            <ZoomInIcon />
+          </Button>
+        </div>
+
+        <Button variant="ghost" size="icon-sm" aria-label="Close document" onClick={onClose}>
+          <CloseIcon />
+        </Button>
+      </div>
+
+      <div className="bg-muted relative min-h-0 flex-1">
+        <div ref={containerRef} className="absolute inset-0 overflow-auto">
+          <div className="pdfViewer" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PageInput({
+  page,
+  pageCount,
+  onSubmit,
+}: {
+  page: number;
+  pageCount: number;
+  onSubmit: (page: number) => void;
+}) {
+  const [draft, setDraft] = useState(String(page));
+
+  const submit = () => {
+    const value = Number.parseInt(draft, 10);
+    if (Number.isFinite(value)) onSubmit(value);
+    else setDraft(String(page));
+  };
+
+  return (
+    <div className="text-muted-foreground flex items-center gap-1.5 text-sm tabular-nums">
+      <Input
+        aria-label="Page number"
+        inputMode="numeric"
+        className="h-7 w-14 text-center"
+        value={draft}
+        onChange={(event) => setDraft(event.target.value.replace(/\D/g, ""))}
+        onFocus={(event) => event.target.select()}
+        onBlur={submit}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") submit();
+          if (event.key === "Escape") setDraft(String(page));
+        }}
+      />
+      <span>/ {pageCount}</span>
+    </div>
+  );
+}

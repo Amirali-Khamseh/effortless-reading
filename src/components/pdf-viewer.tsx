@@ -13,6 +13,8 @@ import {
   ZoomInIcon,
   ZoomOutIcon,
 } from "@/components/icons";
+import { ReadAloudBar } from "@/components/read-aloud/read-aloud-bar";
+import { useReadAloud } from "@/components/read-aloud/use-read-aloud";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -50,6 +52,8 @@ export function PdfViewer({ pdf, title, onClose }: PdfViewerProps) {
   const [page, setPage] = useState(1);
   const [zoom, setZoom] = useState<Zoom>({ value: "auto", scale: 1 });
   const pageCount = pdf.numPages;
+  const readAloud = useReadAloud(pdf, title, containerRef, viewerRef);
+  const { sessionRef } = readAloud;
 
   useEffect(() => {
     const container = containerRef.current;
@@ -81,6 +85,9 @@ export function PdfViewer({ pdf, title, onClose }: PdfViewerProps) {
         ({ scale, presetValue }: { scale: number; presetValue?: string }) =>
           setZoom({ value: presetValue ?? String(scale), scale }),
       );
+      eventBus.on("textlayerrendered", ({ pageNumber }: { pageNumber: number }) =>
+        sessionRef.current?.handleTextLayerRendered(pageNumber),
+      );
 
       viewer.setDocument(pdf);
       linkService.setDocument(pdf, null);
@@ -102,7 +109,7 @@ export function PdfViewer({ pdf, title, onClose }: PdfViewerProps) {
       viewer?.setDocument(null);
       viewerRef.current = null;
     };
-  }, [pdf]);
+  }, [pdf, sessionRef]);
 
   const goToPage = (pageNumber: number) => {
     const viewer = viewerRef.current;
@@ -187,9 +194,23 @@ export function PdfViewer({ pdf, title, onClose }: PdfViewerProps) {
       </div>
 
       <div className="bg-muted relative min-h-0 flex-1">
-        <div ref={containerRef} className="absolute inset-0 overflow-auto">
+        <div
+          ref={containerRef}
+          className="absolute inset-0 overflow-auto"
+          onClick={(event) => readAloud.handleClick(event.nativeEvent)}
+        >
           <div className="pdfViewer" />
         </div>
+        <ReadAloudBar
+          state={readAloud.state}
+          settings={readAloud.settings}
+          onToggle={readAloud.toggle}
+          onNext={readAloud.next}
+          onPrevious={readAloud.previous}
+          onStop={readAloud.stop}
+          onVoiceChange={readAloud.setVoice}
+          onSpeedChange={readAloud.setSpeed}
+        />
       </div>
     </div>
   );

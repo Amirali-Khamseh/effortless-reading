@@ -1,0 +1,202 @@
+import type { PDFDocumentProxy } from "pdfjs-dist";
+import type { PDFViewer } from "pdfjs-dist/web/pdf_viewer.mjs";
+
+import { DocumentText } from "./document-text";
+import { SentenceHighlighter, TEXT_SPAN_SELECTOR, textLayerSpans } from "./highlighter";
+import type { Sentence } from "./page-text";
+import { ReadAloudPlayer, type Position, type ReadAloudState } from "./read-aloud-player";
+import { TtsClient } from "./tts-client";
+
+// One worker for the whole app, so the model stays loaded between documents.
+let sharedClient: TtsClient | null = null;
+const ttsClient = () => (sharedClient ??= new TtsClient());
+
+/** Space kept clear at the bottom of the view for the player bar. */
+const BOTTOM_INSET = 96;
+
+/**
+ * Connects the read-aloud player to the PDF viewer: highlights the sentence
+ * being read, keeps it in view while you follow along, and starts reading
+ * from the page you're on or the sentence you click.
+ */
+export class ReadAloudSession {
+  readonly player: ReadAloudPlayer;
+  private text: DocumentText;
+  private highlighter: SentenceHighlighter;
+  private sentence: Sentence | null = null;
+  private highlights: HTMLElement[] = [];
+  /** Scroll to the next highlight even if the last one wasn't visible. */
+  private follow = false;
+  /** Waiting for a page's text layer to render before scrolling to it. */
+  private pendingScroll = false;
+
+  constructor(
+    pdf: PDFDocumentProxy,
+    private container: HTMLElement,
+    private viewer: () => PDFViewer | null,
+    onState: (state: ReadAloudState) => void,
+    private title: string,
+  ) {
+    this.text = new DocumentText(pdf);
+    this.highlighter = new SentenceHighlighter(container);
+    this.player = new ReadAloudPlayer(this.text, ttsClient(), {
+      onState: (state) => {
+        container.classList.toggle("reading-aloud", state.status !== "idle");
+        this.updateMediaSession(state);
+        onState(state);
+      },
+      onSentence: (sentence) => this.showSentence(sentence),
+    });
+    this.setUpMediaSession();
+  }
+
+  /** Starts reading at the first sentence visible on the current page. */
+  async playFromView() {
+    const page = this.viewer()?.currentPageNumber ?? 1;
+    const sentences = await this.text.sentencesOn(page);
+    const spans = textLayerSpans(this.container, page);
+    const top = this.container.getBoundingClientRect().top;
+
+    let index = 0;
+    if (spans) {
+      const visible = sentences.findIndex((sentence) => {
+        const span = spans[sentence.ranges[0]?.span ?? -1];
+        return span && span.getBoundingClientRect().top >= top;
+      });
+      if (visible > 0) index = visible;
+    }
+    this.start({ page, index });
+  }
+
+  toggle() {
+    const { status } = this.player.currentState;
+    if (status === "idle") void this.playFromView();
+    else if (status === "paused") this.player.resume();
+    else this.player.pause();
+  }
+
+  /** While reading, clicking a sentence jumps to it. */
+  async handleClick(event: MouseEvent) {
+    if (this.player.currentState.status === "idle") return;
+    if (!window.getSelection()?.isCollapsed) return;
+
+    const target = event.target as HTMLElement;
+    const span = target.closest<HTMLElement>(TEXT_SPAN_SELECTOR);
+    const pageElement = span?.closest<HTMLElement>(".page");
+    const page = Number(pageElement?.dataset.pageNumber);
+    if (!span || !page) return;
+
+    const spans = textLayerSpans(this.container, page) ?? [];
+    const spanIndex = spans.indexOf(span);
+    const offset = caretOffset(span, event.clientX, event.clientY);
+
+    const sentences = await this.text.sentencesOn(page);
+    const inSpan = sentences
+      .map((sentence, index) => ({ sentence, index }))
+      .filter(({ sentence }) => sentence.ranges.some((r) => r.span === spanIndex));
+    if (!inSpan.length) return;
+
+    const hit =
+      inSpan.find(({ sentence }) =>
+        sentence.ranges.some((r) => r.span === spanIndex && offset >= r.start && offset < r.end),
+      ) ?? inSpan[0];
+    this.start({ page, index: hit.index });
+  }
+
+  /** PDF.js renders text layers lazily; highlight once the sentence's page is ready. */
+  handleTextLayerRendered(pageNumber: number) {
+    if (this.sentence?.page !== pageNumber) return;
+    this.highlights = this.highlighter.show(this.sentence) ?? [];
+    if (this.pendingScroll && this.highlights.length) {
+      this.pendingScroll = false;
+      this.scrollTo(this.highlights[0]);
+    }
+  }
+
+  dispose() {
+    this.player.dispose();
+    this.highlighter.clear();
+    this.container.classList.remove("reading-aloud");
+    if ("mediaSession" in navigator) {
+      for (const action of ["play", "pause", "previoustrack", "nexttrack", "stop"] as const) {
+        navigator.mediaSession.setActionHandler(action, null);
+      }
+      navigator.mediaSession.metadata = null;
+    }
+  }
+
+  private start(position: Position) {
+    this.follow = true;
+    void this.player.play(position);
+  }
+
+  private showSentence(sentence: Sentence | null) {
+    // Keep following only if the reader could see the previous sentence.
+    const follow = this.follow || this.highlights.some((el) => this.isVisible(el));
+    this.follow = false;
+    this.sentence = sentence;
+    this.highlights = [];
+    this.highlighter.clear();
+    if (!sentence) return;
+
+    this.highlights = this.highlighter.show(sentence) ?? [];
+    if (!follow) return;
+    if (this.highlights.length) {
+      if (!this.isVisible(this.highlights[0])) this.scrollTo(this.highlights[0]);
+    } else {
+      this.pendingScroll = true;
+      this.viewer()?.scrollPageIntoView({ pageNumber: sentence.page });
+    }
+  }
+
+  private isVisible(element: HTMLElement) {
+    if (!element.isConnected) return false;
+    const view = this.container.getBoundingClientRect();
+    const rect = element.getBoundingClientRect();
+    return rect.bottom > view.top && rect.top < view.bottom - BOTTOM_INSET;
+  }
+
+  private scrollTo(element: HTMLElement) {
+    element.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+
+  private setUpMediaSession() {
+    if (!("mediaSession" in navigator)) return;
+    const session = navigator.mediaSession;
+    session.setActionHandler("play", () => this.toggle());
+    session.setActionHandler("pause", () => this.player.pause());
+    session.setActionHandler("previoustrack", () => void this.player.previous());
+    session.setActionHandler("nexttrack", () => void this.player.next());
+    session.setActionHandler("stop", () => this.player.stop());
+  }
+
+  private updateMediaSession(state: ReadAloudState) {
+    if (!("mediaSession" in navigator)) return;
+    const session = navigator.mediaSession;
+    session.playbackState =
+      state.status === "idle" ? "none" : state.status === "paused" ? "paused" : "playing";
+    if (state.status !== "idle" && !session.metadata) {
+      session.metadata = new MediaMetadata({ title: this.title, artist: "Effortless Reading" });
+    }
+  }
+}
+
+/** Character offset within a text layer span at a screen point. */
+function caretOffset(span: HTMLElement, x: number, y: number): number {
+  type CaretDocument = Document & {
+    caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
+    caretRangeFromPoint?: (x: number, y: number) => Range | null;
+  };
+  const doc = document as CaretDocument;
+  const position = doc.caretPositionFromPoint?.(x, y);
+  const range = doc.caretRangeFromPoint?.(x, y);
+  const node = position?.offsetNode ?? range?.startContainer;
+  const offset = position?.offset ?? range?.startOffset;
+  if (!node || offset === undefined || !span.contains(node)) return 0;
+
+  // The span may contain highlight elements; measure from its start.
+  const measure = document.createRange();
+  measure.setStart(span, 0);
+  measure.setEnd(node, offset);
+  return measure.toString().length;
+}

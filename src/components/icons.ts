@@ -2,7 +2,15 @@
  * Material Symbols (Rounded) used in the app.
  * Browse icons at https://fonts.google.com/icons and add them here.
  */
+export { default as CheckIcon } from "@material-symbols/svg-400/rounded/check.svg";
+export { default as CloseIcon } from "@material-symbols/svg-400/rounded/close.svg";
 export { default as ErrorIcon } from "@material-symbols/svg-400/rounded/error.svg";
 export { default as HeadphonesIcon } from "@material-symbols/svg-400/rounded/headphones.svg";
+export { default as KeyboardArrowDownIcon } from "@material-symbols/svg-400/rounded/keyboard_arrow_down.svg";
+export { default as KeyboardArrowUpIcon } from "@material-symbols/svg-400/rounded/keyboard_arrow_up.svg";
 export { default as MenuBookIcon } from "@material-symbols/svg-400/rounded/menu_book.svg";
+export { default as ProgressActivityIcon } from "@material-symbols/svg-400/rounded/progress_activity.svg";
+export { default as UnfoldMoreIcon } from "@material-symbols/svg-400/rounded/unfold_more.svg";
 export { default as UploadFileIcon } from "@material-symbols/svg-400/rounded/upload_file.svg";
+export { default as ZoomInIcon } from "@material-symbols/svg-400/rounded/zoom_in.svg";
+export { default as ZoomOutIcon } from "@material-symbols/svg-400/rounded/zoom_out.svg";

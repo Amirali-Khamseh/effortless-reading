@@ -9,9 +9,11 @@ const nextConfig: NextConfig = {
         loaders: ["@tailwindcss/turbopack"],
         as: "*.css",
       },
-      // Import SVGs (Material Symbols) as React components that inherit
-      // the current text color and scale with font size or size-* classes.
+      // Import Material Symbols as React components that inherit the current
+      // text color and scale with font size or size-* classes. Other SVGs
+      // (such as those referenced by the PDF.js viewer styles) stay assets.
       "*.svg": {
+        condition: { path: /@material-symbols\/svg-400\// },
         loaders: [
           {
             loader: "@svgr/webpack",

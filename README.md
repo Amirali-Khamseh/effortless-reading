@@ -3,35 +3,24 @@
 Upload a PDF, read it in a clean, distraction-free view, and listen to it with
 free text-to-speech that runs entirely in your browser.
 
-> **Status:** early development. The project scaffold is in place; features land
-> one pull request at a time (see the roadmap below).
+## Features
 
-## Why
-
-- **Free and private.** Text-to-speech uses [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M)
-  via [`kokoro-js`](https://www.npmjs.com/package/kokoro-js), an open-weight
-  model that runs on your device (WebGPU, with a WASM fallback). No API keys,
-  no servers, and your PDFs never leave your machine.
-- **Built for reading.** PDF text is reflowed into a comfortable reading view
-  instead of fixed pages.
+- **Private by design.** PDFs are opened on your device and never uploaded.
+- **Faithful pages.** Pages render exactly as published, including code,
+  images and diagrams, with page numbers, zoom and selectable text.
+- **Free text-to-speech** _(planned)_. Uses [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M),
+  an open-weight model that runs in the browser. No API keys or servers.
 
 ## Roadmap
 
-- [x] Project scaffold (Next.js, TypeScript, Tailwind CSS, shadcn/ui)
-- [ ] PDF upload and text extraction
-- [ ] Reading mode (typography, light/sepia/dark themes)
+- [x] PDF upload and page viewer
+- [ ] Reading mode (light/sepia/dark themes, outline, resume position)
 - [ ] Text-to-speech with sentence highlighting
-- [ ] Local library with reading position (IndexedDB)
-
-## Tech stack
-
-- [Next.js](https://nextjs.org) (App Router) + TypeScript
-- [Tailwind CSS](https://tailwindcss.com) v4
-- [shadcn/ui](https://ui.shadcn.com) components
+- [ ] Local library
 
 ## Getting started
 
-Requires Node.js 20 or newer.
+Requires Node.js 22.13 or newer.
 
 ```bash
 npm install
@@ -40,17 +29,24 @@ npm run dev
 
 Then open [http://localhost:3000](http://localhost:3000).
 
-| Command         | What it does                     |
-| --------------- | -------------------------------- |
-| `npm run dev`   | Start the dev server             |
-| `npm run build` | Build for production             |
-| `npm run start` | Serve the production build       |
-| `npm run lint`  | Lint the code with ESLint        |
+| Command         | Description                |
+| --------------- | -------------------------- |
+| `npm run dev`   | Start the dev server       |
+| `npm run build` | Build for production       |
+| `npm run start` | Serve the production build |
+| `npm run lint`  | Lint the code              |
+
+## Built with
+
+[Next.js](https://nextjs.org), [TypeScript](https://www.typescriptlang.org),
+[Tailwind CSS](https://tailwindcss.com), [shadcn/ui](https://ui.shadcn.com),
+[Material Symbols](https://fonts.google.com/icons) and
+[PDF.js](https://mozilla.github.io/pdf.js/).
 
 ## Contributing
 
-Issues and pull requests are welcome. Please open an issue first for larger
-changes so we can agree on the approach.
+Issues and pull requests are welcome. For larger changes, please open an issue
+first to discuss the approach.
 
 ## License
 

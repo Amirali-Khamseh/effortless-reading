@@ -2,12 +2,15 @@
 
 import "pdfjs-dist/web/pdf_viewer.css";
 
+import { cn } from "cn";
 import { useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import type { PDFViewer as PdfjsViewer } from "pdfjs-dist/web/pdf_viewer.mjs";
 
 import {
   CloseIcon,
+  FullscreenExitIcon,
+  FullscreenIcon,
   KeyboardArrowDownIcon,
   KeyboardArrowUpIcon,
   ZoomInIcon,
@@ -24,6 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useAutoHideControls, useFocusMode } from "@/components/use-focus-mode";
 import { loadPdfjs } from "@/lib/pdf/pdfjs";
 
 const FIT_MODES = ["auto", "page-width", "page-fit"];
@@ -54,6 +58,13 @@ export function PdfViewer({ pdf, title, onClose }: PdfViewerProps) {
   const pageCount = pdf.numPages;
   const readAloud = useReadAloud(pdf, title, containerRef, viewerRef);
   const { sessionRef, scrollLocked } = readAloud;
+  const focusMode = useFocusMode();
+  const controlsRef = useRef<HTMLDivElement>(null);
+  const controlsHidden = useAutoHideControls(focusMode.focused, controlsRef);
+  const fadeControls = cn(
+    "transition-opacity duration-300",
+    controlsHidden && "pointer-events-none opacity-0",
+  );
 
   useEffect(() => {
     const container = containerRef.current;
@@ -122,8 +133,19 @@ export function PdfViewer({ pdf, title, onClose }: PdfViewerProps) {
     `${Math.round(zoom.scale * 100)}%`;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="bg-background flex h-12 shrink-0 items-center gap-2 border-b px-3">
+    <div
+      className={cn(
+        "flex min-h-0 flex-1 flex-col",
+        // Cover the app header too, whether or not the browser went fullscreen.
+        focusMode.focused && "fixed inset-0 z-40",
+      )}
+    >
+      <div
+        className={cn(
+          "bg-background flex h-12 shrink-0 items-center gap-2 border-b px-3",
+          focusMode.focused && "hidden",
+        )}
+      >
         <h1 className="min-w-0 flex-1 truncate text-sm font-medium" title={title}>
           {title}
         </h1>
@@ -194,6 +216,15 @@ export function PdfViewer({ pdf, title, onClose }: PdfViewerProps) {
           </Button>
         </div>
 
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Focus mode"
+          title="Focus mode (F)"
+          onClick={focusMode.enter}
+        >
+          <FullscreenIcon />
+        </Button>
         <Button variant="ghost" size="icon-sm" aria-label="Close document" onClick={onClose}>
           <CloseIcon />
         </Button>
@@ -208,17 +239,32 @@ export function PdfViewer({ pdf, title, onClose }: PdfViewerProps) {
         >
           <div className="pdfViewer" />
         </div>
-        <ReadAloudBar
-          state={readAloud.state}
-          settings={readAloud.settings}
-          scrollLocked={scrollLocked}
-          onToggle={readAloud.toggle}
-          onNext={readAloud.next}
-          onPrevious={readAloud.previous}
-          onStop={readAloud.stop}
-          onVoiceChange={readAloud.setVoice}
-          onSpeedChange={readAloud.setSpeed}
-        />
+        <div ref={controlsRef} className="contents">
+          {focusMode.focused && (
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Exit focus mode"
+              title="Exit focus mode (Esc)"
+              className={cn("absolute top-3 right-6 z-10 rounded-full shadow-lg", fadeControls)}
+              onClick={focusMode.exit}
+            >
+              <FullscreenExitIcon />
+            </Button>
+          )}
+          <ReadAloudBar
+            className={fadeControls}
+            state={readAloud.state}
+            settings={readAloud.settings}
+            scrollLocked={scrollLocked}
+            onToggle={readAloud.toggle}
+            onNext={readAloud.next}
+            onPrevious={readAloud.previous}
+            onStop={readAloud.stop}
+            onVoiceChange={readAloud.setVoice}
+            onSpeedChange={readAloud.setSpeed}
+          />
+        </div>
       </div>
     </div>
   );

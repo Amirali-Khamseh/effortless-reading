@@ -2,6 +2,7 @@ import type { PDFDocumentProxy } from "pdfjs-dist";
 import type { PDFViewer } from "pdfjs-dist/web/pdf_viewer.mjs";
 
 import { DocumentText } from "./document-text";
+import { BOTTOM_INSET, followScroll } from "./follow-scroll";
 import { SentenceHighlighter, TEXT_SPAN_SELECTOR, textLayerSpans } from "./highlighter";
 import type { Sentence } from "./page-text";
 import { ReadAloudPlayer, type Position, type ReadAloudState } from "./read-aloud-player";
@@ -11,12 +12,9 @@ import { TtsClient } from "./tts-client";
 let sharedClient: TtsClient | null = null;
 const ttsClient = () => (sharedClient ??= new TtsClient());
 
-/** Space kept clear at the bottom of the view for the player bar. */
-const BOTTOM_INSET = 96;
-
 /**
  * Connects the read-aloud player to the PDF viewer: highlights the sentence
- * being read, keeps it in view while you follow along, and starts reading
+ * being read, scrolls along with it while you follow, and starts reading
  * from the page you're on or the sentence you click.
  */
 export class ReadAloudSession {
@@ -109,7 +107,7 @@ export class ReadAloudSession {
     this.highlights = this.highlighter.show(this.sentence) ?? [];
     if (this.pendingScroll && this.highlights.length) {
       this.pendingScroll = false;
-      this.scrollTo(this.highlights[0]);
+      this.keepInView(this.highlights);
     }
   }
 
@@ -142,7 +140,7 @@ export class ReadAloudSession {
     this.highlights = this.highlighter.show(sentence) ?? [];
     if (!follow) return;
     if (this.highlights.length) {
-      if (!this.isVisible(this.highlights[0])) this.scrollTo(this.highlights[0]);
+      this.keepInView(this.highlights);
     } else {
       this.pendingScroll = true;
       this.viewer()?.scrollPageIntoView({ pageNumber: sentence.page });
@@ -156,8 +154,15 @@ export class ReadAloudSession {
     return rect.bottom > view.top && rect.top < view.bottom - BOTTOM_INSET;
   }
 
-  private scrollTo(element: HTMLElement) {
-    element.scrollIntoView({ block: "center", behavior: "smooth" });
+  /** Scrolls the page along with the reading (see `followScroll`). */
+  private keepInView(elements: HTMLElement[]) {
+    const delta = followScroll(
+      this.container.getBoundingClientRect(),
+      elements.map((element) => element.getBoundingClientRect()),
+    );
+    if (!delta) return;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    this.container.scrollBy({ ...delta, behavior: reduceMotion ? "auto" : "smooth" });
   }
 
   private setUpMediaSession() {

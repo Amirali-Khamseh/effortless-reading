@@ -142,6 +142,13 @@
   cursor: pointer;
 }
 
+/* While reading, the view follows the sentence and can't be scrolled by hand
+   (scrolling from code still works). The viewer's stable scrollbar gutter
+   keeps the fit-to-width zoom from changing when the scrollbar hides. */
+.scroll-locked {
+  overflow: hidden;
+}
+
 /* Leave room below the last page for the read-aloud bar. */
 .pdfViewer {
   padding-bottom: 5rem;

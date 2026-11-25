@@ -5,7 +5,7 @@ import type { PDFDocumentProxy } from "pdfjs-dist";
 import type { PDFViewer } from "pdfjs-dist/web/pdf_viewer.mjs";
 
 import type { ReadAloudState } from "@/lib/tts/read-aloud-player";
-import { ReadAloudSession } from "@/lib/tts/read-aloud-session";
+import { locksScroll, ReadAloudSession } from "@/lib/tts/read-aloud-session";
 
 import { loadSettings, saveSettings, type ReadAloudSettings } from "./voices";
 
@@ -51,6 +51,8 @@ export function useReadAloud(
   return {
     sessionRef,
     state,
+    /** Reading holds the view on the sentence; the page can't be changed until paused. */
+    scrollLocked: locksScroll(state.status),
     settings,
     setVoice: (voice: string) => updateSettings({ voice }),
     setSpeed: (speed: number) => updateSettings({ speed }),

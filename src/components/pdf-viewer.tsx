@@ -53,7 +53,7 @@ export function PdfViewer({ pdf, title, onClose }: PdfViewerProps) {
   const [zoom, setZoom] = useState<Zoom>({ value: "auto", scale: 1 });
   const pageCount = pdf.numPages;
   const readAloud = useReadAloud(pdf, title, containerRef, viewerRef);
-  const { sessionRef } = readAloud;
+  const { sessionRef, scrollLocked } = readAloud;
 
   useEffect(() => {
     const container = containerRef.current;
@@ -133,7 +133,7 @@ export function PdfViewer({ pdf, title, onClose }: PdfViewerProps) {
             variant="ghost"
             size="icon-sm"
             aria-label="Previous page"
-            disabled={page <= 1}
+            disabled={scrollLocked || page <= 1}
             onClick={() => goToPage(page - 1)}
           >
             <KeyboardArrowUpIcon />
@@ -142,12 +142,18 @@ export function PdfViewer({ pdf, title, onClose }: PdfViewerProps) {
             variant="ghost"
             size="icon-sm"
             aria-label="Next page"
-            disabled={page >= pageCount}
+            disabled={scrollLocked || page >= pageCount}
             onClick={() => goToPage(page + 1)}
           >
             <KeyboardArrowDownIcon />
           </Button>
-          <PageInput key={page} page={page} pageCount={pageCount} onSubmit={goToPage} />
+          <PageInput
+            key={page}
+            page={page}
+            pageCount={pageCount}
+            disabled={scrollLocked}
+            onSubmit={goToPage}
+          />
         </div>
 
         <div className="hidden items-center gap-1 sm:flex">
@@ -197,7 +203,7 @@ export function PdfViewer({ pdf, title, onClose }: PdfViewerProps) {
         <div
           ref={containerRef}
           // `isolate` keeps PDF.js link layers (z-index in the hundreds) under the controls.
-          className="absolute inset-0 isolate overflow-auto"
+          className="absolute inset-0 isolate overflow-auto [scrollbar-gutter:stable]"
           onClick={(event) => readAloud.handleClick(event.nativeEvent)}
         >
           <div className="pdfViewer" />
@@ -205,6 +211,7 @@ export function PdfViewer({ pdf, title, onClose }: PdfViewerProps) {
         <ReadAloudBar
           state={readAloud.state}
           settings={readAloud.settings}
+          scrollLocked={scrollLocked}
           onToggle={readAloud.toggle}
           onNext={readAloud.next}
           onPrevious={readAloud.previous}
@@ -220,10 +227,12 @@ export function PdfViewer({ pdf, title, onClose }: PdfViewerProps) {
 function PageInput({
   page,
   pageCount,
+  disabled,
   onSubmit,
 }: {
   page: number;
   pageCount: number;
+  disabled?: boolean;
   onSubmit: (page: number) => void;
 }) {
   const [draft, setDraft] = useState(String(page));
@@ -240,6 +249,7 @@ function PageInput({
         aria-label="Page number"
         inputMode="numeric"
         className="h-7 w-14 text-center"
+        disabled={disabled}
         value={draft}
         onChange={(event) => setDraft(event.target.value.replace(/\D/g, ""))}
         onFocus={(event) => event.target.select()}

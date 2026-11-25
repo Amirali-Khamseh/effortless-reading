@@ -18,11 +18,13 @@ import {
 } from "@/components/ui/select";
 import type { ReadAloudState } from "@/lib/tts/read-aloud-player";
 
+import { ScrollLockIndicator } from "./scroll-lock-indicator";
 import { SPEEDS, VOICES, type ReadAloudSettings } from "./voices";
 
 type ReadAloudBarProps = {
   state: ReadAloudState;
   settings: ReadAloudSettings;
+  scrollLocked: boolean;
   onToggle: () => void;
   onNext: () => void;
   onPrevious: () => void;
@@ -52,6 +54,7 @@ function statusText(state: ReadAloudState) {
 export function ReadAloudBar({
   state,
   settings,
+  scrollLocked,
   onToggle,
   onNext,
   onPrevious,
@@ -111,6 +114,7 @@ export function ReadAloudBar({
         <StopIcon />
       </Button>
 
+      <ScrollLockIndicator locked={scrollLocked} />
       <span
         role="status"
         title={state.error ?? undefined}

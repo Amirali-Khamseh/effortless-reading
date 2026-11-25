@@ -2,10 +2,15 @@ import type { PDFDocumentProxy } from "pdfjs-dist";
 import type { PDFViewer } from "pdfjs-dist/web/pdf_viewer.mjs";
 
 import { DocumentText } from "./document-text";
-import { BOTTOM_INSET, followScroll } from "./follow-scroll";
+import { followScroll } from "./follow-scroll";
 import { SentenceHighlighter, TEXT_SPAN_SELECTOR, textLayerSpans } from "./highlighter";
 import type { Sentence } from "./page-text";
-import { ReadAloudPlayer, type Position, type ReadAloudState } from "./read-aloud-player";
+import {
+  ReadAloudPlayer,
+  type Position,
+  type ReadAloudState,
+  type ReadAloudStatus,
+} from "./read-aloud-player";
 import { TtsClient } from "./tts-client";
 
 // One worker for the whole app, so the model stays loaded between documents.
@@ -13,9 +18,17 @@ let sharedClient: TtsClient | null = null;
 const ttsClient = () => (sharedClient ??= new TtsClient());
 
 /**
+ * While reading, the view stays on the sentence being read and can't be
+ * scrolled by hand. Pausing frees it.
+ */
+export function locksScroll(status: ReadAloudStatus) {
+  return status === "playing" || status === "buffering";
+}
+
+/**
  * Connects the read-aloud player to the PDF viewer: highlights the sentence
- * being read, scrolls along with it while you follow, and starts reading
- * from the page you're on or the sentence you click.
+ * being read, keeps the view on it while reading, and starts reading from
+ * the page you're on or the sentence you click.
  */
 export class ReadAloudSession {
   readonly player: ReadAloudPlayer;
@@ -23,8 +36,6 @@ export class ReadAloudSession {
   private highlighter: SentenceHighlighter;
   private sentence: Sentence | null = null;
   private highlights: HTMLElement[] = [];
-  /** Scroll to the next highlight even if the last one wasn't visible. */
-  private follow = false;
   /** Waiting for a page's text layer to render before scrolling to it. */
   private pendingScroll = false;
 
@@ -40,6 +51,7 @@ export class ReadAloudSession {
     this.player = new ReadAloudPlayer(this.text, ttsClient(), {
       onState: (state) => {
         container.classList.toggle("reading-aloud", state.status !== "idle");
+        container.classList.toggle("scroll-locked", locksScroll(state.status));
         this.updateMediaSession(state);
         onState(state);
       },
@@ -69,7 +81,7 @@ export class ReadAloudSession {
   toggle() {
     const { status } = this.player.currentState;
     if (status === "idle") void this.playFromView();
-    else if (status === "paused") this.player.resume();
+    else if (status === "paused") this.resume();
     else this.player.pause();
   }
 
@@ -114,7 +126,7 @@ export class ReadAloudSession {
   dispose() {
     this.player.dispose();
     this.highlighter.clear();
-    this.container.classList.remove("reading-aloud");
+    this.container.classList.remove("reading-aloud", "scroll-locked");
     if ("mediaSession" in navigator) {
       for (const action of ["play", "pause", "previoustrack", "nexttrack", "stop"] as const) {
         navigator.mediaSession.setActionHandler(action, null);
@@ -124,34 +136,36 @@ export class ReadAloudSession {
   }
 
   private start(position: Position) {
-    this.follow = true;
     void this.player.play(position);
   }
 
-  private showSentence(sentence: Sentence | null) {
-    // Keep following only if the reader could see the previous sentence.
-    const follow = this.follow || this.highlights.some((el) => this.isVisible(el));
-    this.follow = false;
-    this.sentence = sentence;
-    this.highlights = [];
-    this.highlighter.clear();
-    if (!sentence) return;
+  /** Picks up where reading paused, going back to the sentence if you scrolled away. */
+  private resume() {
+    this.player.resume();
+    this.followSentence();
+  }
 
-    this.highlights = this.highlighter.show(sentence) ?? [];
-    if (!follow) return;
-    if (this.highlights.length) {
-      this.keepInView(this.highlights);
+  private showSentence(sentence: Sentence | null) {
+    this.sentence = sentence;
+    this.pendingScroll = false;
+    this.highlighter.clear();
+    this.highlights = sentence ? (this.highlighter.show(sentence) ?? []) : [];
+    // A sentence can still arrive after pausing; leave the view where you put it.
+    if (this.player.currentState.status !== "paused") this.followSentence();
+  }
+
+  /** Scrolls to the sentence being read, first bringing its page in if it isn't rendered. */
+  private followSentence() {
+    const sentence = this.sentence;
+    if (!sentence) return;
+    // Text layers of pages scrolled far away get hidden or removed; their highlights have no boxes.
+    const highlights = this.highlights.filter((element) => element.getClientRects().length);
+    if (highlights.length) {
+      this.keepInView(highlights);
     } else {
       this.pendingScroll = true;
       this.viewer()?.scrollPageIntoView({ pageNumber: sentence.page });
     }
-  }
-
-  private isVisible(element: HTMLElement) {
-    if (!element.isConnected) return false;
-    const view = this.container.getBoundingClientRect();
-    const rect = element.getBoundingClientRect();
-    return rect.bottom > view.top && rect.top < view.bottom - BOTTOM_INSET;
   }
 
   /** Scrolls the page along with the reading (see `followScroll`). */

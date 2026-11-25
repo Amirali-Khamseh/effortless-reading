@@ -196,7 +196,8 @@ export function PdfViewer({ pdf, title, onClose }: PdfViewerProps) {
       <div className="bg-muted relative min-h-0 flex-1">
         <div
           ref={containerRef}
-          className="absolute inset-0 overflow-auto"
+          // `isolate` keeps PDF.js link layers (z-index in the hundreds) under the controls.
+          className="absolute inset-0 isolate overflow-auto"
           onClick={(event) => readAloud.handleClick(event.nativeEvent)}
         >
           <div className="pdfViewer" />

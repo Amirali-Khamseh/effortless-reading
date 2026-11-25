@@ -130,3 +130,19 @@
     @apply font-sans;
   }
 }
+/* Read aloud: the sentence being spoken, highlighted in the PDF text layer. */
+.textLayer .tts-highlight {
+  position: static;
+  border-radius: 2px;
+  background-color: rgb(96 193 229 / 0.35);
+}
+
+/* While reading aloud, sentences can be clicked to jump to them. */
+.reading-aloud .textLayer span[dir] {
+  cursor: pointer;
+}
+
+/* Leave room below the last page for the read-aloud bar. */
+.pdfViewer {
+  padding-bottom: 5rem;
+}

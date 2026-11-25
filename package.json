@@ -6,13 +6,17 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "predev": "node scripts/copy-ort.mjs",
+    "prebuild": "node scripts/copy-ort.mjs",
+    "test": "vitest run"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "@material-symbols/svg-400": "^0.49.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
+    "kokoro-js": "^1.2.1",
     "next": "16.4.6",
     "pdfjs-dist": "^6.5.438",
     "react": "19.3.0",
@@ -23,13 +27,14 @@
   "devDependencies": {
     "@svgr/webpack": "^8.1.0",
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
+    "@types/node": "^24.19.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.1"
   },
   "engines": {
     "node": ">=22.13"

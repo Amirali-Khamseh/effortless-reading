@@ -6,6 +6,8 @@ export { default as CheckIcon } from "@material-symbols/svg-400/rounded/check.sv
 export { default as CloseIcon } from "@material-symbols/svg-400/rounded/close.svg";
 export { default as DarkModeIcon } from "@material-symbols/svg-400/rounded/dark_mode.svg";
 export { default as ErrorIcon } from "@material-symbols/svg-400/rounded/error.svg";
+export { default as FullscreenExitIcon } from "@material-symbols/svg-400/rounded/fullscreen_exit.svg";
+export { default as FullscreenIcon } from "@material-symbols/svg-400/rounded/fullscreen.svg";
 export { default as HeadphonesIcon } from "@material-symbols/svg-400/rounded/headphones.svg";
 export { default as KeyboardArrowDownIcon } from "@material-symbols/svg-400/rounded/keyboard_arrow_down.svg";
 export { default as KeyboardArrowUpIcon } from "@material-symbols/svg-400/rounded/keyboard_arrow_up.svg";

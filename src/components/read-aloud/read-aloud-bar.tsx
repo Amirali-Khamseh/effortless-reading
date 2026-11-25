@@ -1,5 +1,7 @@
 "use client";
 
+import { cn } from "cn";
+
 import {
   PauseIcon,
   PlayArrowIcon,
@@ -31,6 +33,7 @@ type ReadAloudBarProps = {
   onStop: () => void;
   onVoiceChange: (voice: string) => void;
   onSpeedChange: (speed: number) => void;
+  className?: string;
 };
 
 function statusText(state: ReadAloudState) {
@@ -61,6 +64,7 @@ export function ReadAloudBar({
   onStop,
   onVoiceChange,
   onSpeedChange,
+  className,
 }: ReadAloudBarProps) {
   const active = state.status !== "idle";
   const busy = state.status === "loading" || state.status === "buffering";
@@ -70,7 +74,10 @@ export function ReadAloudBar({
     <div
       role="toolbar"
       aria-label="Read aloud"
-      className="bg-background/95 absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full border px-2 py-1.5 shadow-lg backdrop-blur"
+      className={cn(
+        "bg-background/95 absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full border px-2 py-1.5 shadow-lg backdrop-blur",
+        className,
+      )}
     >
       <Button
         variant="ghost"

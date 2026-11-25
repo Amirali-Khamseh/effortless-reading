@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Space_Grotesk } from "next/font/google";
-import { themeScript } from "@/lib/theme";
+import { ThemeScript } from "@/components/theme-script";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -28,7 +28,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <ThemeScript />
       </head>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>

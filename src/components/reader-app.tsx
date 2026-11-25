@@ -3,12 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 
-import {
-  ErrorIcon,
-  HeadphonesIcon,
-  MenuBookIcon,
-  ProgressActivityIcon,
-} from "@/components/icons";
+import { ErrorIcon, ProgressActivityIcon } from "@/components/icons";
 import { Logo } from "@/components/logo";
 import { PdfDropzone } from "@/components/pdf-dropzone";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -80,12 +75,8 @@ export function ReaderApp() {
       <div className="flex max-w-xl flex-col items-center gap-4">
         <Logo className="mb-2 h-16 w-auto" />
         <h1 className="text-4xl font-semibold tracking-tight text-balance">
-          Read PDFs without the clutter. Listen when your eyes need a break.
+          Let your book read itself
         </h1>
-        <p className="text-muted-foreground text-lg text-pretty">
-          Open a PDF to read it in a clean, focused view with free text-to-speech
-          that runs entirely in your browser. Your files never leave your device.
-        </p>
       </div>
 
       <div className="flex w-full max-w-md flex-col gap-4">
@@ -109,15 +100,6 @@ export function ReaderApp() {
           </Alert>
         )}
       </div>
-
-      <ul className="text-muted-foreground flex flex-wrap justify-center gap-6 text-sm">
-        <li className="flex items-center gap-2">
-          <MenuBookIcon className="size-4" /> Pages exactly as published
-        </li>
-        <li className="flex items-center gap-2">
-          <HeadphonesIcon className="size-4" /> Free in-browser TTS
-        </li>
-      </ul>
     </main>
   );
 }

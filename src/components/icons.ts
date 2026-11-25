@@ -4,10 +4,12 @@
  */
 export { default as CheckIcon } from "@material-symbols/svg-400/rounded/check.svg";
 export { default as CloseIcon } from "@material-symbols/svg-400/rounded/close.svg";
+export { default as DarkModeIcon } from "@material-symbols/svg-400/rounded/dark_mode.svg";
 export { default as ErrorIcon } from "@material-symbols/svg-400/rounded/error.svg";
 export { default as HeadphonesIcon } from "@material-symbols/svg-400/rounded/headphones.svg";
 export { default as KeyboardArrowDownIcon } from "@material-symbols/svg-400/rounded/keyboard_arrow_down.svg";
 export { default as KeyboardArrowUpIcon } from "@material-symbols/svg-400/rounded/keyboard_arrow_up.svg";
+export { default as LightModeIcon } from "@material-symbols/svg-400/rounded/light_mode.svg";
 export { default as MenuBookIcon } from "@material-symbols/svg-400/rounded/menu_book.svg";
 export { default as ProgressActivityIcon } from "@material-symbols/svg-400/rounded/progress_activity.svg";
 export { default as UnfoldMoreIcon } from "@material-symbols/svg-400/rounded/unfold_more.svg";

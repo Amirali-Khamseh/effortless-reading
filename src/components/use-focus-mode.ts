@@ -79,8 +79,12 @@ export function useAutoHideControls(
     if (!enabled) return;
 
     let timer: number | undefined;
+    let mouse = true;
     const inUse = () =>
-      !!controlsRef.current?.querySelector(":hover, :focus-visible, [data-popup-open]");
+      !!controlsRef.current?.querySelector(
+        // A tap leaves the control it hit in :hover, so hover only counts for a mouse.
+        mouse ? ":hover, :focus-visible, [data-popup-open]" : ":focus-visible, [data-popup-open]",
+      );
     const scheduleHide = () => {
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
@@ -88,7 +92,8 @@ export function useAutoHideControls(
         else setIdle(true);
       }, HIDE_CONTROLS_AFTER_MS);
     };
-    const show = () => {
+    const show = (event: Event) => {
+      if (event instanceof PointerEvent) mouse = event.pointerType === "mouse";
       setIdle(false);
       scheduleHide();
     };

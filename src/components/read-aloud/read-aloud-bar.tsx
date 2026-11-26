@@ -10,6 +10,7 @@ import {
   SkipPreviousIcon,
   StopIcon,
 } from "@/components/icons";
+import { TOUCH_ICON_BUTTON, TOUCH_SELECT } from "@/components/touch-targets";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -35,6 +36,12 @@ type ReadAloudBarProps = {
   onSpeedChange: (speed: number) => void;
   className?: string;
 };
+
+/**
+ * On phones the speed and voice pickers drop their arrows (and the voice its
+ * accent) so both fit beside the playback buttons on a 360px screen.
+ */
+const COMPACT_SELECT = "rounded-full max-sm:px-2.5 max-sm:[&>svg]:hidden";
 
 function statusText(state: ReadAloudState) {
   if (state.error) return "Couldn't start speech";
@@ -69,19 +76,25 @@ export function ReadAloudBar({
   const active = state.status !== "idle";
   const busy = state.status === "loading" || state.status === "buffering";
   const playing = state.status === "playing" || state.status === "buffering";
+  const voice = VOICES.find((v) => v.id === settings.voice);
 
   return (
     <div
       role="toolbar"
       aria-label="Read aloud"
       className={cn(
-        "bg-background/95 absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full border px-2 py-1.5 shadow-lg backdrop-blur",
+        "bg-background/95 absolute z-10 flex items-center gap-1 border shadow-lg backdrop-blur",
+        // Phones: a card across the bottom, with the status on a row of its own.
+        "right-3 bottom-3 left-3 mx-auto max-w-md flex-wrap rounded-2xl p-1.5",
+        // Wider screens: a single pill in the middle.
+        "sm:right-auto sm:bottom-4 sm:left-1/2 sm:max-w-none sm:-translate-x-1/2 sm:flex-nowrap sm:rounded-full sm:px-2",
         className,
       )}
     >
       <Button
         variant="ghost"
         size="icon-sm"
+        className={TOUCH_ICON_BUTTON}
         aria-label="Previous sentence"
         disabled={!active || state.status === "loading"}
         onClick={onPrevious}
@@ -90,7 +103,7 @@ export function ReadAloudBar({
       </Button>
       <Button
         size="icon"
-        className="rounded-full"
+        className="rounded-full pointer-coarse:size-10"
         aria-label={playing ? "Pause" : "Read aloud"}
         onClick={onToggle}
       >
@@ -105,6 +118,7 @@ export function ReadAloudBar({
       <Button
         variant="ghost"
         size="icon-sm"
+        className={TOUCH_ICON_BUTTON}
         aria-label="Next sentence"
         disabled={!active || state.status === "loading"}
         onClick={onNext}
@@ -114,6 +128,7 @@ export function ReadAloudBar({
       <Button
         variant="ghost"
         size="icon-sm"
+        className={TOUCH_ICON_BUTTON}
         aria-label="Stop"
         disabled={!active}
         onClick={onStop}
@@ -121,45 +136,55 @@ export function ReadAloudBar({
         <StopIcon />
       </Button>
 
-      <ScrollLockIndicator locked={scrollLocked} />
-      <span
-        role="status"
-        title={state.error ?? undefined}
-        className="text-muted-foreground w-44 truncate px-2 text-sm tabular-nums"
-      >
-        {statusText(state)}
-      </span>
+      <div className="flex min-w-0 items-center max-sm:order-first max-sm:basis-full">
+        <ScrollLockIndicator locked={scrollLocked} />
+        <span
+          role="status"
+          title={state.error ?? undefined}
+          className="text-muted-foreground min-w-0 truncate px-2 text-sm tabular-nums sm:w-44"
+        >
+          {statusText(state)}
+        </span>
+      </div>
 
-      <Select value={String(settings.speed)} onValueChange={(value) => value && onSpeedChange(Number(value))}>
-        <SelectTrigger size="sm" className="w-20 rounded-full" aria-label="Speed">
-          <SelectValue>{() => `${settings.speed}×`}</SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          {SPEEDS.map((speed) => (
-            <SelectItem key={speed} value={String(speed)}>
-              {speed}×
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <div className="ml-auto flex items-center gap-1">
+        <Select value={String(settings.speed)} onValueChange={(value) => value && onSpeedChange(Number(value))}>
+          <SelectTrigger size="sm" className={cn("sm:w-20", COMPACT_SELECT, TOUCH_SELECT)} aria-label="Speed">
+            <SelectValue>{() => `${settings.speed}×`}</SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {SPEEDS.map((speed) => (
+              <SelectItem key={speed} value={String(speed)}>
+                {speed}×
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
-      <Select value={settings.voice} onValueChange={(value) => value && onVoiceChange(value)}>
-        <SelectTrigger size="sm" className="hidden w-36 rounded-full sm:flex" aria-label="Voice">
-          <SelectValue>
-            {() => {
-              const voice = VOICES.find((v) => v.id === settings.voice);
-              return voice ? `${voice.label} (${voice.accent})` : settings.voice;
-            }}
-          </SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          {VOICES.map((voice) => (
-            <SelectItem key={voice.id} value={voice.id}>
-              {voice.label} ({voice.accent})
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+        <Select value={settings.voice} onValueChange={(value) => value && onVoiceChange(value)}>
+          <SelectTrigger size="sm" className={cn("sm:w-36", COMPACT_SELECT, TOUCH_SELECT)} aria-label="Voice">
+            <SelectValue>
+              {() =>
+                voice ? (
+                  <>
+                    {voice.label}
+                    <span className="max-sm:hidden">({voice.accent})</span>
+                  </>
+                ) : (
+                  settings.voice
+                )
+              }
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {VOICES.map((voice) => (
+              <SelectItem key={voice.id} value={voice.id}>
+                {voice.label} ({voice.accent})
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
     </div>
   );
 }

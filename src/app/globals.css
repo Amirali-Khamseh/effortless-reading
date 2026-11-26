@@ -149,7 +149,14 @@
   overflow: hidden;
 }
 
-/* Leave room below the last page for the read-aloud bar. */
+/* Leave room below the last page for the read-aloud bar. Phones get more, as
+   the bar takes two rows there (three on the narrowest screens). */
 .pdfViewer {
   padding-bottom: 5rem;
+}
+
+@media (width < 40rem) {
+  .pdfViewer {
+    padding-bottom: 9rem;
+  }
 }

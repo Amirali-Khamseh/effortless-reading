@@ -11,6 +11,7 @@ export { default as FullscreenIcon } from "@material-symbols/svg-400/rounded/ful
 export { default as KeyboardArrowDownIcon } from "@material-symbols/svg-400/rounded/keyboard_arrow_down.svg";
 export { default as KeyboardArrowUpIcon } from "@material-symbols/svg-400/rounded/keyboard_arrow_up.svg";
 export { default as LightModeIcon } from "@material-symbols/svg-400/rounded/light_mode.svg";
+export { default as NightlightIcon } from "@material-symbols/svg-400/rounded/nightlight.svg";
 export { default as PauseIcon } from "@material-symbols/svg-400/rounded/pause.svg";
 export { default as PlayArrowIcon } from "@material-symbols/svg-400/rounded/play_arrow.svg";
 export { default as ProgressActivityIcon } from "@material-symbols/svg-400/rounded/progress_activity.svg";

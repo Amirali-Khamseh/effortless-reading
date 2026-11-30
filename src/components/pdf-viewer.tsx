@@ -29,6 +29,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useAutoHideControls, useFocusMode } from "@/components/use-focus-mode";
+import { handleMissingDestinations } from "@/lib/pdf/missing-destinations";
 import { loadPdfjs } from "@/lib/pdf/pdfjs";
 import { loadLastPage, saveLastPage } from "@/lib/reading-progress";
 
@@ -113,6 +114,7 @@ export function PdfViewer({ pdf, title, onClose }: PdfViewerProps) {
 
       viewer.setDocument(pdf);
       linkService.setDocument(pdf, null);
+      handleMissingDestinations(linkService, pdf);
       viewerRef.current = viewer;
     });
 

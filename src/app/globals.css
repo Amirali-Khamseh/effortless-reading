@@ -160,3 +160,28 @@
     padding-bottom: 9rem;
   }
 }
+
+/* Blue light filter: a warm layer multiplied over the whole screen, which
+   mostly takes out blue. Clicks and scrolling pass through it. */
+html[data-blue-light]::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  pointer-events: none;
+  background-color: rgb(255 140 30);
+  mix-blend-mode: multiply;
+  opacity: var(--blue-light-strength);
+}
+
+html[data-blue-light="low"] {
+  --blue-light-strength: 0.2;
+}
+
+html[data-blue-light="medium"] {
+  --blue-light-strength: 0.35;
+}
+
+html[data-blue-light="high"] {
+  --blue-light-strength: 0.5;
+}

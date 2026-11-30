@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/select";
 import { useAutoHideControls, useFocusMode } from "@/components/use-focus-mode";
 import { loadPdfjs } from "@/lib/pdf/pdfjs";
+import { loadLastPage, saveLastPage } from "@/lib/reading-progress";
 
 const FIT_MODES = ["auto", "page-width", "page-fit"];
 
@@ -86,12 +87,21 @@ export function PdfViewer({ pdf, title, onClose }: PdfViewerProps) {
       viewer = new lib.PDFViewer({ container, eventBus, linkService });
       linkService.setViewer(viewer);
 
+      // Pick up where the reader left off last time; until then, don't
+      // overwrite that page with the viewer's starting page 1.
+      const lastPage = loadLastPage(title, pdf.numPages);
+      let resumed = false;
+
       eventBus.on("pagesinit", () => {
-        if (viewer) viewer.currentScaleValue = "auto";
+        if (!viewer) return;
+        viewer.currentScaleValue = "auto";
+        if (lastPage) viewer.currentPageNumber = lastPage;
+        resumed = true;
       });
-      eventBus.on("pagechanging", ({ pageNumber }: { pageNumber: number }) =>
-        setPage(pageNumber),
-      );
+      eventBus.on("pagechanging", ({ pageNumber }: { pageNumber: number }) => {
+        setPage(pageNumber);
+        if (resumed) saveLastPage(title, pageNumber);
+      });
       eventBus.on(
         "scalechanging",
         ({ scale, presetValue }: { scale: number; presetValue?: string }) =>
@@ -121,7 +131,7 @@ export function PdfViewer({ pdf, title, onClose }: PdfViewerProps) {
       viewer?.setDocument(null);
       viewerRef.current = null;
     };
-  }, [pdf, sessionRef]);
+  }, [pdf, title, sessionRef]);
 
   const goToPage = (pageNumber: number) => {
     const viewer = viewerRef.current;

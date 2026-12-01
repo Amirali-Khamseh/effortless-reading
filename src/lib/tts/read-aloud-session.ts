@@ -1,17 +1,29 @@
-import type { PDFDocumentProxy } from "pdfjs-dist";
-import type { PDFViewer } from "pdfjs-dist/web/pdf_viewer.mjs";
-
-import { DocumentText } from "./document-text";
 import { followScroll } from "./follow-scroll";
-import { SentenceHighlighter, TEXT_SPAN_SELECTOR, textLayerSpans } from "./highlighter";
 import type { Sentence } from "./page-text";
 import {
   ReadAloudPlayer,
   type Position,
   type ReadAloudState,
   type ReadAloudStatus,
+  type SentenceSource,
 } from "./read-aloud-player";
 import { TtsClient } from "./tts-client";
+
+/** Something on screen: a highlight element or a range of text. */
+export type Measurable = Pick<Element, "getBoundingClientRect" | "getClientRects">;
+
+/** What reading aloud needs from the view a document is shown in. */
+export interface ReadAloudSurface {
+  /** Where to start reading: the first sentence in view. */
+  firstVisible(): Promise<Position>;
+  /** The sentence that was clicked, if any. */
+  sentenceAt(event: MouseEvent): Promise<Position | null>;
+  /** Highlights a sentence; returns its parts, or null if its page isn't rendered yet. */
+  highlight(sentence: Sentence): Measurable[] | null;
+  clearHighlight(): void;
+  /** Brings a page into view, so it renders and its sentence can be highlighted. */
+  scrollToPage(page: number): void;
+}
 
 // One worker for the whole app, so the model stays loaded between documents.
 let sharedClient: TtsClient | null = null;
@@ -26,29 +38,25 @@ export function locksScroll(status: ReadAloudStatus) {
 }
 
 /**
- * Connects the read-aloud player to the PDF viewer: highlights the sentence
- * being read, keeps the view on it while reading, and starts reading from
- * the page you're on or the sentence you click.
+ * Connects the read-aloud player to the document view: highlights the
+ * sentence being read, keeps the view on it while reading, and starts reading
+ * from what's in view or the sentence you click.
  */
 export class ReadAloudSession {
   readonly player: ReadAloudPlayer;
-  private text: DocumentText;
-  private highlighter: SentenceHighlighter;
   private sentence: Sentence | null = null;
-  private highlights: HTMLElement[] = [];
-  /** Waiting for a page's text layer to render before scrolling to it. */
+  private highlights: Measurable[] = [];
+  /** Waiting for a page to render before scrolling to it. */
   private pendingScroll = false;
 
   constructor(
-    pdf: PDFDocumentProxy,
+    text: SentenceSource,
+    private surface: ReadAloudSurface,
     private container: HTMLElement,
-    private viewer: () => PDFViewer | null,
     onState: (state: ReadAloudState) => void,
     private title: string,
   ) {
-    this.text = new DocumentText(pdf);
-    this.highlighter = new SentenceHighlighter(container);
-    this.player = new ReadAloudPlayer(this.text, ttsClient(), {
+    this.player = new ReadAloudPlayer(text, ttsClient(), {
       onState: (state) => {
         container.classList.toggle("reading-aloud", state.status !== "idle");
         container.classList.toggle("scroll-locked", locksScroll(state.status));
@@ -60,22 +68,9 @@ export class ReadAloudSession {
     this.setUpMediaSession();
   }
 
-  /** Starts reading at the first sentence visible on the current page. */
+  /** Starts reading at the first sentence in view. */
   async playFromView() {
-    const page = this.viewer()?.currentPageNumber ?? 1;
-    const sentences = await this.text.sentencesOn(page);
-    const spans = textLayerSpans(this.container, page);
-    const top = this.container.getBoundingClientRect().top;
-
-    let index = 0;
-    if (spans) {
-      const visible = sentences.findIndex((sentence) => {
-        const span = spans[sentence.ranges[0]?.span ?? -1];
-        return span && span.getBoundingClientRect().top >= top;
-      });
-      if (visible > 0) index = visible;
-    }
-    this.start({ page, index });
+    this.start(await this.surface.firstVisible());
   }
 
   toggle() {
@@ -89,34 +84,14 @@ export class ReadAloudSession {
   async handleClick(event: MouseEvent) {
     if (this.player.currentState.status === "idle") return;
     if (!window.getSelection()?.isCollapsed) return;
-
-    const target = event.target as HTMLElement;
-    const span = target.closest<HTMLElement>(TEXT_SPAN_SELECTOR);
-    const pageElement = span?.closest<HTMLElement>(".page");
-    const page = Number(pageElement?.dataset.pageNumber);
-    if (!span || !page) return;
-
-    const spans = textLayerSpans(this.container, page) ?? [];
-    const spanIndex = spans.indexOf(span);
-    const offset = caretOffset(span, event.clientX, event.clientY);
-
-    const sentences = await this.text.sentencesOn(page);
-    const inSpan = sentences
-      .map((sentence, index) => ({ sentence, index }))
-      .filter(({ sentence }) => sentence.ranges.some((r) => r.span === spanIndex));
-    if (!inSpan.length) return;
-
-    const hit =
-      inSpan.find(({ sentence }) =>
-        sentence.ranges.some((r) => r.span === spanIndex && offset >= r.start && offset < r.end),
-      ) ?? inSpan[0];
-    this.start({ page, index: hit.index });
+    const position = await this.surface.sentenceAt(event);
+    if (position) this.start(position);
   }
 
-  /** PDF.js renders text layers lazily; highlight once the sentence's page is ready. */
-  handleTextLayerRendered(pageNumber: number) {
+  /** Pages can render lazily; highlight once the sentence's page is ready. */
+  handlePageRendered(pageNumber: number) {
     if (this.sentence?.page !== pageNumber) return;
-    this.highlights = this.highlighter.show(this.sentence) ?? [];
+    this.highlights = this.surface.highlight(this.sentence) ?? [];
     if (this.pendingScroll && this.highlights.length) {
       this.pendingScroll = false;
       this.keepInView(this.highlights);
@@ -125,7 +100,7 @@ export class ReadAloudSession {
 
   dispose() {
     this.player.dispose();
-    this.highlighter.clear();
+    this.surface.clearHighlight();
     this.container.classList.remove("reading-aloud", "scroll-locked");
     if ("mediaSession" in navigator) {
       for (const action of ["play", "pause", "previoustrack", "nexttrack", "stop"] as const) {
@@ -148,8 +123,8 @@ export class ReadAloudSession {
   private showSentence(sentence: Sentence | null) {
     this.sentence = sentence;
     this.pendingScroll = false;
-    this.highlighter.clear();
-    this.highlights = sentence ? (this.highlighter.show(sentence) ?? []) : [];
+    this.surface.clearHighlight();
+    this.highlights = sentence ? (this.surface.highlight(sentence) ?? []) : [];
     // A sentence can still arrive after pausing; leave the view where you put it.
     if (this.player.currentState.status !== "paused") this.followSentence();
   }
@@ -164,12 +139,12 @@ export class ReadAloudSession {
       this.keepInView(highlights);
     } else {
       this.pendingScroll = true;
-      this.viewer()?.scrollPageIntoView({ pageNumber: sentence.page });
+      this.surface.scrollToPage(sentence.page);
     }
   }
 
   /** Scrolls the page along with the reading (see `followScroll`). */
-  private keepInView(elements: HTMLElement[]) {
+  private keepInView(elements: Measurable[]) {
     const delta = followScroll(
       this.container.getBoundingClientRect(),
       elements.map((element) => element.getBoundingClientRect()),
@@ -198,24 +173,4 @@ export class ReadAloudSession {
       session.metadata = new MediaMetadata({ title: this.title, artist: "Effortless Reading" });
     }
   }
-}
-
-/** Character offset within a text layer span at a screen point. */
-function caretOffset(span: HTMLElement, x: number, y: number): number {
-  type CaretDocument = Document & {
-    caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
-    caretRangeFromPoint?: (x: number, y: number) => Range | null;
-  };
-  const doc = document as CaretDocument;
-  const position = doc.caretPositionFromPoint?.(x, y);
-  const range = doc.caretRangeFromPoint?.(x, y);
-  const node = position?.offsetNode ?? range?.startContainer;
-  const offset = position?.offset ?? range?.startOffset;
-  if (!node || offset === undefined || !span.contains(node)) return 0;
-
-  // The span may contain highlight elements; measure from its start.
-  const measure = document.createRange();
-  measure.setStart(span, 0);
-  measure.setEnd(node, offset);
-  return measure.toString().length;
 }

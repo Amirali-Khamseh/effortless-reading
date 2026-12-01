@@ -1,4 +1,3 @@
-import type { DocumentText } from "./document-text";
 import type { Sentence } from "./page-text";
 import type { TtsDevice } from "./protocol";
 import type { GeneratedAudio, TtsClient } from "./tts-client";
@@ -14,6 +13,12 @@ export type ReadAloudState = {
 };
 
 export type Position = { page: number; index: number };
+
+/** A document's sentences, page by page (pages are numbered from 1). */
+export interface SentenceSource {
+  readonly pageCount: number;
+  sentencesOn(page: number): Promise<Sentence[]>;
+}
 
 type Request = { id: number; promise: Promise<GeneratedAudio> };
 
@@ -40,7 +45,7 @@ export class ReadAloudPlayer {
   speed = 1;
 
   constructor(
-    private text: DocumentText,
+    private text: SentenceSource,
     private client: TtsClient,
     private events: {
       onState: (state: ReadAloudState) => void;

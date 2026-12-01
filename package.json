@@ -16,6 +16,7 @@
     "@material-symbols/svg-400": "^0.49.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
+    "fflate": "^0.8.3",
     "kokoro-js": "^1.2.1",
     "next": "16.4.6",
     "pdfjs-dist": "^6.5.438",
@@ -32,6 +33,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "jsdom": "^31.0.1",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "^5.1.1"

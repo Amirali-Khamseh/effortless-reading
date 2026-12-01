@@ -1,13 +1,15 @@
 # Effortless Reading
 
-Upload a PDF, read it in a clean, distraction-free view, and listen to it with
-free text-to-speech that runs entirely in your browser.
+Open a PDF or EPUB, read it in a clean, distraction-free view, and listen to it
+with free text-to-speech that runs entirely in your browser.
 
 ## Features
 
-- **Private by design.** PDFs are opened on your device and never uploaded.
-- **Faithful pages.** Pages render exactly as published, including code,
+- **Private by design.** Books are opened on your device and never uploaded.
+- **Faithful pages.** PDF pages render exactly as published, including code,
   images and diagrams, with page numbers, zoom and selectable text.
+- **EPUB books.** EPUBs reflow to fit the screen with the book's own styling,
+  a table of contents and adjustable text size. Books with DRM aren't supported.
 - **Free text-to-speech.** Reads the document aloud with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M),
   an open-weight model that runs in your browser, highlighting each sentence
   as it is read. Running headers, page numbers and code listings are skipped.
@@ -17,6 +19,7 @@ free text-to-speech that runs entirely in your browser.
 ## Roadmap
 
 - [x] PDF upload and page viewer
+- [x] EPUB support
 - [ ] Reading mode (light/sepia/dark themes, outline, resume position)
 - [x] Text-to-speech with sentence highlighting
 - [ ] Local library
@@ -44,8 +47,8 @@ Then open [http://localhost:3000](http://localhost:3000).
 
 [Next.js](https://nextjs.org), [TypeScript](https://www.typescriptlang.org),
 [Tailwind CSS](https://tailwindcss.com), [shadcn/ui](https://ui.shadcn.com),
-[Material Symbols](https://fonts.google.com/icons), [PDF.js](https://mozilla.github.io/pdf.js/)
-and [Kokoro](https://github.com/hexgrad/kokoro) via [kokoro-js](https://www.npmjs.com/package/kokoro-js).
+[Material Symbols](https://fonts.google.com/icons), [PDF.js](https://mozilla.github.io/pdf.js/),
+[fflate](https://github.com/101arrowz/fflate) and [Kokoro](https://github.com/hexgrad/kokoro) via [kokoro-js](https://www.npmjs.com/package/kokoro-js).
 
 ## Contributing
 

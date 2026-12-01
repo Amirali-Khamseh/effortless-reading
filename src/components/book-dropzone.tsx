@@ -6,14 +6,15 @@ import { cn } from "cn";
 
 import { UploadFileIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
+import { ACCEPTED_FILES } from "@/lib/open-document";
 
-type PdfDropzoneProps = {
+type BookDropzoneProps = {
   onFile: (file: File) => void;
   disabled?: boolean;
   className?: string;
 };
 
-export function PdfDropzone({ onFile, disabled, className }: PdfDropzoneProps) {
+export function BookDropzone({ onFile, disabled, className }: BookDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   // Counts nested dragenter/dragleave pairs so child elements don't cause flicker.
   const dragDepth = useRef(0);
@@ -56,19 +57,19 @@ export function PdfDropzone({ onFile, disabled, className }: PdfDropzoneProps) {
       <UploadFileIcon className="text-muted-foreground size-10" />
       <div className="flex flex-col gap-1">
         <p className="font-medium">
-          {isDragging ? "Drop your PDF here" : "Drag and drop a PDF"}
+          {isDragging ? "Drop your book here" : "Drag and drop a PDF or EPUB"}
         </p>
         <p className="text-muted-foreground text-sm">
           Up to 200 MB. Opened on your device, never uploaded.
         </p>
       </div>
       <Button disabled={disabled} onClick={() => inputRef.current?.click()}>
-        Choose a PDF
+        Choose a book
       </Button>
       <input
         ref={inputRef}
         type="file"
-        accept="application/pdf,.pdf"
+        accept={ACCEPTED_FILES}
         className="sr-only"
         tabIndex={-1}
         aria-hidden

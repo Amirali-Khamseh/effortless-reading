@@ -3,21 +3,18 @@
 import "pdfjs-dist/web/pdf_viewer.css";
 
 import { cn } from "cn";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import type { PDFViewer as PdfjsViewer } from "pdfjs-dist/web/pdf_viewer.mjs";
 
 import {
-  CloseIcon,
-  FullscreenExitIcon,
-  FullscreenIcon,
   KeyboardArrowDownIcon,
   KeyboardArrowUpIcon,
   ZoomInIcon,
   ZoomOutIcon,
 } from "@/components/icons";
-import { ReadAloudBar } from "@/components/read-aloud/read-aloud-bar";
-import { useReadAloud } from "@/components/read-aloud/use-read-aloud";
+import { useReadAloud, type ReadAloudSource } from "@/components/read-aloud/use-read-aloud";
+import { ReaderFrame } from "@/components/reader-frame";
 import { TOUCH_ICON_BUTTON, TOUCH_INPUT, TOUCH_SELECT } from "@/components/touch-targets";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,10 +25,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useAutoHideControls, useFocusMode } from "@/components/use-focus-mode";
 import { handleMissingDestinations } from "@/lib/pdf/missing-destinations";
 import { loadPdfjs } from "@/lib/pdf/pdfjs";
 import { loadLastPage, saveLastPage } from "@/lib/reading-progress";
+import { DocumentText } from "@/lib/tts/document-text";
+import { PdfSurface } from "@/lib/tts/pdf-surface";
 
 const FIT_MODES = ["auto", "page-width", "page-fit"];
 
@@ -59,15 +57,15 @@ export function PdfViewer({ pdf, title, onClose }: PdfViewerProps) {
   const [page, setPage] = useState(1);
   const [zoom, setZoom] = useState<Zoom>({ value: "auto", scale: 1 });
   const pageCount = pdf.numPages;
-  const readAloud = useReadAloud(pdf, title, containerRef, viewerRef);
-  const { sessionRef, scrollLocked } = readAloud;
-  const focusMode = useFocusMode();
-  const controlsRef = useRef<HTMLDivElement>(null);
-  const controlsHidden = useAutoHideControls(focusMode.focused, controlsRef);
-  const fadeControls = cn(
-    "transition-opacity duration-300",
-    controlsHidden && "pointer-events-none opacity-0",
+  const readAloudSource = useCallback<ReadAloudSource>(
+    (container) => {
+      const text = new DocumentText(pdf);
+      return { text, surface: new PdfSurface(text, container, () => viewerRef.current) };
+    },
+    [pdf],
   );
+  const readAloud = useReadAloud(title, containerRef, readAloudSource);
+  const { sessionRef, scrollLocked } = readAloud;
 
   useEffect(() => {
     const container = containerRef.current;
@@ -109,7 +107,7 @@ export function PdfViewer({ pdf, title, onClose }: PdfViewerProps) {
           setZoom({ value: presetValue ?? String(scale), scale }),
       );
       eventBus.on("textlayerrendered", ({ pageNumber }: { pageNumber: number }) =>
-        sessionRef.current?.handleTextLayerRendered(pageNumber),
+        sessionRef.current?.handlePageRendered(pageNumber),
       );
 
       viewer.setDocument(pdf);
@@ -145,167 +143,100 @@ export function PdfViewer({ pdf, title, onClose }: PdfViewerProps) {
     ZOOM_OPTIONS.find((option) => option.value === zoom.value)?.label ??
     `${Math.round(zoom.scale * 100)}%`;
 
-  return (
-    <div
-      data-reader
-      className={cn(
-        "flex min-h-0 flex-1 flex-col",
-        // Cover the app header too, whether or not the browser went fullscreen.
-        focusMode.focused && "fixed inset-0 z-40",
-      )}
-    >
-      {/* On phones the previous/next page and zoom in/out buttons make room for
-          the title; scrolling, the page field and the zoom menu still do their jobs. */}
-      <div
-        className={cn(
-          "bg-background flex h-12 shrink-0 items-center gap-1 border-b px-2 sm:gap-2 sm:px-3",
-          focusMode.focused && "hidden",
-        )}
-      >
-        <h1 className="min-w-0 flex-1 truncate text-sm font-medium" title={title}>
-          {title}
-        </h1>
-
-        <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className={cn("max-sm:hidden", TOUCH_ICON_BUTTON)}
-            aria-label="Previous page"
-            disabled={scrollLocked || page <= 1}
-            onClick={() => goToPage(page - 1)}
-          >
-            <KeyboardArrowUpIcon />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className={cn("max-sm:hidden", TOUCH_ICON_BUTTON)}
-            aria-label="Next page"
-            disabled={scrollLocked || page >= pageCount}
-            onClick={() => goToPage(page + 1)}
-          >
-            <KeyboardArrowDownIcon />
-          </Button>
-          <PageInput
-            key={page}
-            page={page}
-            pageCount={pageCount}
-            disabled={scrollLocked}
-            onSubmit={goToPage}
-          />
-        </div>
-
-        <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className={cn("max-sm:hidden", TOUCH_ICON_BUTTON)}
-            aria-label="Zoom out"
-            onClick={() => viewerRef.current?.decreaseScale()}
-          >
-            <ZoomOutIcon />
-          </Button>
-          <Select
-            value={zoom.value}
-            onValueChange={(value) => {
-              if (viewerRef.current && value) {
-                viewerRef.current.currentScaleValue = value;
-              }
-            }}
-          >
-            <SelectTrigger size="sm" className={cn("sm:w-32", TOUCH_SELECT)} aria-label="Zoom">
-              <SelectValue>
-                {() => (
-                  <>
-                    <span className="sm:hidden">{Math.round(zoom.scale * 100)}%</span>
-                    <span className="max-sm:hidden">{zoomLabel}</span>
-                  </>
-                )}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {ZOOM_OPTIONS.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className={cn("max-sm:hidden", TOUCH_ICON_BUTTON)}
-            aria-label="Zoom in"
-            onClick={() => viewerRef.current?.increaseScale()}
-          >
-            <ZoomInIcon />
-          </Button>
-        </div>
-
+  // On phones the previous/next page and zoom in/out buttons make room for
+  // the title; scrolling, the page field and the zoom menu still do their jobs.
+  const controls = (
+    <>
+      <div className="flex items-center gap-1">
         <Button
           variant="ghost"
           size="icon-sm"
-          className={TOUCH_ICON_BUTTON}
-          aria-label="Focus mode"
-          title="Focus mode (F)"
-          onClick={focusMode.enter}
+          className={cn("max-sm:hidden", TOUCH_ICON_BUTTON)}
+          aria-label="Previous page"
+          disabled={scrollLocked || page <= 1}
+          onClick={() => goToPage(page - 1)}
         >
-          <FullscreenIcon />
+          <KeyboardArrowUpIcon />
         </Button>
         <Button
           variant="ghost"
           size="icon-sm"
-          className={TOUCH_ICON_BUTTON}
-          aria-label="Close document"
-          onClick={onClose}
+          className={cn("max-sm:hidden", TOUCH_ICON_BUTTON)}
+          aria-label="Next page"
+          disabled={scrollLocked || page >= pageCount}
+          onClick={() => goToPage(page + 1)}
         >
-          <CloseIcon />
+          <KeyboardArrowDownIcon />
         </Button>
+        <PageInput
+          key={page}
+          page={page}
+          pageCount={pageCount}
+          disabled={scrollLocked}
+          onSubmit={goToPage}
+        />
       </div>
 
-      <div className="bg-muted relative min-h-0 flex-1">
-        <div
-          ref={containerRef}
-          // `isolate` keeps PDF.js link layers (z-index in the hundreds) under the controls.
-          className="absolute inset-0 isolate overflow-auto [scrollbar-gutter:stable]"
-          onClick={(event) => readAloud.handleClick(event.nativeEvent)}
+      <div className="flex items-center gap-1">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className={cn("max-sm:hidden", TOUCH_ICON_BUTTON)}
+          aria-label="Zoom out"
+          onClick={() => viewerRef.current?.decreaseScale()}
         >
-          <div className="pdfViewer" />
-        </div>
-        <div ref={controlsRef} className="contents">
-          {focusMode.focused && (
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Exit focus mode"
-              title="Exit focus mode (Esc)"
-              // Solid like the read-aloud bar, as on phones it always sits over the page.
-              className={cn(
-                "border-border bg-background/95 absolute top-3 right-6 z-10 rounded-full shadow-lg backdrop-blur",
-                TOUCH_ICON_BUTTON,
-                fadeControls,
+          <ZoomOutIcon />
+        </Button>
+        <Select
+          value={zoom.value}
+          onValueChange={(value) => {
+            if (viewerRef.current && value) {
+              viewerRef.current.currentScaleValue = value;
+            }
+          }}
+        >
+          <SelectTrigger size="sm" className={cn("sm:w-32", TOUCH_SELECT)} aria-label="Zoom">
+            <SelectValue>
+              {() => (
+                <>
+                  <span className="sm:hidden">{Math.round(zoom.scale * 100)}%</span>
+                  <span className="max-sm:hidden">{zoomLabel}</span>
+                </>
               )}
-              onClick={focusMode.exit}
-            >
-              <FullscreenExitIcon />
-            </Button>
-          )}
-          <ReadAloudBar
-            className={fadeControls}
-            state={readAloud.state}
-            settings={readAloud.settings}
-            scrollLocked={scrollLocked}
-            onToggle={readAloud.toggle}
-            onNext={readAloud.next}
-            onPrevious={readAloud.previous}
-            onStop={readAloud.stop}
-            onVoiceChange={readAloud.setVoice}
-            onSpeedChange={readAloud.setSpeed}
-          />
-        </div>
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {ZOOM_OPTIONS.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className={cn("max-sm:hidden", TOUCH_ICON_BUTTON)}
+          aria-label="Zoom in"
+          onClick={() => viewerRef.current?.increaseScale()}
+        >
+          <ZoomInIcon />
+        </Button>
       </div>
-    </div>
+    </>
+  );
+
+  return (
+    <ReaderFrame title={title} onClose={onClose} readAloud={readAloud} controls={controls}>
+      <div
+        ref={containerRef}
+        // `isolate` keeps PDF.js link layers (z-index in the hundreds) under the controls.
+        className="absolute inset-0 isolate overflow-auto [scrollbar-gutter:stable]"
+        onClick={(event) => readAloud.handleClick(event.nativeEvent)}
+      >
+        <div className="pdfViewer" />
+      </div>
+    </ReaderFrame>
   );
 }
 

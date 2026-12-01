@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { loadLastPage, MAX_BOOKS, saveLastPage } from "./reading-progress";
+import {
+  loadLastLocation,
+  loadLastPage,
+  MAX_BOOKS,
+  saveLastLocation,
+  saveLastPage,
+} from "./reading-progress";
 
 function memoryStore(initial: Record<string, string> = {}) {
   const items = new Map(Object.entries(initial));
@@ -53,5 +59,22 @@ describe("reading progress", () => {
   it("does nothing without storage", () => {
     expect(() => saveLastPage("Dune", 3, null)).not.toThrow();
     expect(loadLastPage("Dune", 400, null)).toBeNull();
+  });
+});
+
+describe("loadLastLocation", () => {
+  it("remembers how far into a page reading got", () => {
+    const store = memoryStore();
+    saveLastLocation("epub:Dune", { page: 4, offset: 0.25 }, store);
+    expect(loadLastLocation("epub:Dune", 30, store)).toEqual({ page: 4, offset: 0.25 });
+    expect(loadLastPage("epub:Dune", 30, store)).toBe(4);
+  });
+
+  it("starts at the top of the page for PDFs and out-of-range offsets", () => {
+    const store = memoryStore();
+    saveLastPage("Dune", 7, store);
+    expect(loadLastLocation("Dune", 30, store)).toEqual({ page: 7, offset: 0 });
+    store.setItem("effortless-reading:last-page", '{"Emma":{"page":2,"offset":5}}');
+    expect(loadLastLocation("Emma", 30, store)).toEqual({ page: 2, offset: 0 });
   });
 });

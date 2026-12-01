@@ -32,7 +32,10 @@ export type RawPage = {
   fragments: TextFragment[];
 };
 
-/** A character range inside one text layer span. */
+/**
+ * A character range inside one text layer span of a PDF page, or inside one
+ * text node of an EPUB page (see `domSentences`).
+ */
 export type SpanRange = { span: number; start: number; end: number };
 
 export type Sentence = {
@@ -40,12 +43,12 @@ export type Sentence = {
   page: number;
   /** Text to speak. */
   text: string;
-  /** Where the sentence appears in the page's text layer. */
+  /** Where the sentence appears on the page, to highlight it. */
   ranges: SpanRange[];
 };
 
 /** A piece of line text, either copied from a span or inserted (span -1). */
-type Piece = { text: string; span: number; offset: number };
+export type Piece = { text: string; span: number; offset: number };
 
 type Line = {
   pieces: Piece[];
@@ -59,7 +62,7 @@ type Line = {
   pageHeight: number;
 };
 
-const SPACE: Piece = { text: " ", span: -1, offset: 0 };
+export const SPACE: Piece = { text: " ", span: -1, offset: 0 };
 
 function lineText(pieces: Piece[]) {
   return pieces.map((piece) => piece.text).join("");
@@ -345,7 +348,8 @@ function splitLong(start: number, end: number, text: string): Array<[number, num
 
 let segmenter: Intl.Segmenter | null = null;
 
-function blockSentences(pieces: Piece[], page: number, firstIndex: number): Sentence[] {
+/** Splits a block of text (a paragraph or heading) into sentences. */
+export function blockSentences(pieces: Piece[], page: number, firstIndex: number): Sentence[] {
   // Flatten pieces into text plus a per-character map back to spans.
   let text = "";
   const spans: number[] = [];

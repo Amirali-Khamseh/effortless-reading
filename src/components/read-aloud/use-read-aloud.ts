@@ -1,21 +1,29 @@
 "use client";
 
 import { useEffect, useRef, useState, type RefObject } from "react";
-import type { PDFDocumentProxy } from "pdfjs-dist";
-import type { PDFViewer } from "pdfjs-dist/web/pdf_viewer.mjs";
 
-import type { ReadAloudState } from "@/lib/tts/read-aloud-player";
-import { locksScroll, ReadAloudSession } from "@/lib/tts/read-aloud-session";
+import type { ReadAloudState, SentenceSource } from "@/lib/tts/read-aloud-player";
+import {
+  locksScroll,
+  ReadAloudSession,
+  type ReadAloudSurface,
+} from "@/lib/tts/read-aloud-session";
 
 import { loadSettings, saveSettings, type ReadAloudSettings } from "./voices";
 
 const IDLE: ReadAloudState = { status: "idle", progress: null, device: null, error: null };
 
+/** Gives reading aloud a document's sentences and the view they're shown in. */
+export type ReadAloudSource = (container: HTMLElement) => {
+  text: SentenceSource;
+  surface: ReadAloudSurface;
+};
+
+/** Reading aloud for a document; `source` is null until the document is ready. */
 export function useReadAloud(
-  pdf: PDFDocumentProxy,
   title: string,
   containerRef: RefObject<HTMLDivElement | null>,
-  viewerRef: RefObject<PDFViewer | null>,
+  source: ReadAloudSource | null,
 ) {
   const [state, setState] = useState<ReadAloudState>(IDLE);
   const [settings, setSettings] = useState<ReadAloudSettings>(loadSettings);
@@ -24,21 +32,16 @@ export function useReadAloud(
 
   useEffect(() => {
     const container = containerRef.current;
-    if (!container) return;
-    const session = new ReadAloudSession(
-      pdf,
-      container,
-      () => viewerRef.current,
-      setState,
-      title,
-    );
+    if (!container || !source) return;
+    const { text, surface } = source(container);
+    const session = new ReadAloudSession(text, surface, container, setState, title);
     session.player.configure(settingsRef.current);
     sessionRef.current = session;
     return () => {
       session.dispose();
       sessionRef.current = null;
     };
-  }, [pdf, title, containerRef, viewerRef]);
+  }, [source, title, containerRef]);
 
   const updateSettings = (patch: Partial<ReadAloudSettings>) => {
     const next = { ...settingsRef.current, ...patch };
@@ -63,3 +66,5 @@ export function useReadAloud(
     handleClick: (event: MouseEvent) => void sessionRef.current?.handleClick(event),
   };
 }
+
+export type ReadAloud = ReturnType<typeof useReadAloud>;

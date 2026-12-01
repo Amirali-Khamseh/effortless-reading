@@ -4,31 +4,36 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 
 import { ErrorIcon, ProgressActivityIcon } from "@/components/icons";
+import { BookDropzone } from "@/components/book-dropzone";
 import { Logo } from "@/components/logo";
-import { PdfDropzone } from "@/components/pdf-dropzone";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { openPdf, PdfOpenError, type OpenedPdf } from "@/lib/pdf/open";
+import { openDocument, releaseDocument, type OpenedDocument } from "@/lib/open-document";
+import { DocumentOpenError } from "@/lib/open-error";
 
-// The viewer pulls in pdf.js and its styles, so load it only when needed.
+// The viewers pull in pdf.js and its styles, so load them only when needed.
 const PdfViewer = dynamic(
   () => import("@/components/pdf-viewer").then((mod) => mod.PdfViewer),
+  { ssr: false },
+);
+const EpubViewer = dynamic(
+  () => import("@/components/epub-viewer").then((mod) => mod.EpubViewer),
   { ssr: false },
 );
 
 type State =
   | { status: "idle"; error?: string }
   | { status: "opening"; fileName: string }
-  | { status: "ready"; document: OpenedPdf };
+  | { status: "ready"; document: OpenedDocument };
 
 export function ReaderApp() {
   const [state, setState] = useState<State>({ status: "idle" });
   const abortRef = useRef<AbortController | null>(null);
-  const documentRef = useRef<OpenedPdf | null>(null);
+  const documentRef = useRef<OpenedDocument | null>(null);
 
   const closeDocument = () => {
     abortRef.current?.abort();
-    void documentRef.current?.pdf.loadingTask.destroy();
+    if (documentRef.current) releaseDocument(documentRef.current);
     documentRef.current = null;
   };
 
@@ -41,16 +46,16 @@ export function ReaderApp() {
 
     setState({ status: "opening", fileName: file.name });
     try {
-      const document = await openPdf(file, controller.signal);
+      const document = await openDocument(file, controller.signal);
       documentRef.current = document;
       setState({ status: "ready", document });
     } catch (error) {
       if (controller.signal.aborted) return;
-      if (error instanceof PdfOpenError) {
+      if (error instanceof DocumentOpenError) {
         setState({ status: "idle", error: error.message });
       } else {
         console.error(error);
-        setState({ status: "idle", error: "Something went wrong while opening this PDF." });
+        setState({ status: "idle", error: "Something went wrong while opening this book." });
       }
     }
   }
@@ -61,12 +66,11 @@ export function ReaderApp() {
   }
 
   if (state.status === "ready") {
-    return (
-      <PdfViewer
-        pdf={state.document.pdf}
-        title={state.document.title}
-        onClose={reset}
-      />
+    const { document } = state;
+    return document.kind === "pdf" ? (
+      <PdfViewer pdf={document.pdf} title={document.title} onClose={reset} />
+    ) : (
+      <EpubViewer book={document.book} title={document.title} onClose={reset} />
     );
   }
 
@@ -89,7 +93,7 @@ export function ReaderApp() {
             </Button>
           </div>
         ) : (
-          <PdfDropzone onFile={handleFile} />
+          <BookDropzone onFile={handleFile} />
         )}
 
         {state.status === "idle" && state.error && (

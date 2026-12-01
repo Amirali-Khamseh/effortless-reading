@@ -18,6 +18,8 @@ export { default as ProgressActivityIcon } from "@material-symbols/svg-400/round
 export { default as SkipNextIcon } from "@material-symbols/svg-400/rounded/skip_next.svg";
 export { default as SkipPreviousIcon } from "@material-symbols/svg-400/rounded/skip_previous.svg";
 export { default as StopIcon } from "@material-symbols/svg-400/rounded/stop.svg";
+export { default as TextDecreaseIcon } from "@material-symbols/svg-400/rounded/text_decrease.svg";
+export { default as TextIncreaseIcon } from "@material-symbols/svg-400/rounded/text_increase.svg";
 export { default as UnfoldMoreIcon } from "@material-symbols/svg-400/rounded/unfold_more.svg";
 export { default as UploadFileIcon } from "@material-symbols/svg-400/rounded/upload_file.svg";
 export { default as ZoomInIcon } from "@material-symbols/svg-400/rounded/zoom_in.svg";

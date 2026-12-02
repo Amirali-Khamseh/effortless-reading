@@ -6,15 +6,22 @@ import { cn } from "cn";
 
 import { UploadFileIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { ACCEPTED_FILES } from "@/lib/open-document";
+import { ACCEPTED_FILES } from "@/lib/book-files";
 
 type BookDropzoneProps = {
   onFile: (file: File) => void;
+  /** Where the book goes once opened, under the size limit. */
+  hint?: string;
   disabled?: boolean;
   className?: string;
 };
 
-export function BookDropzone({ onFile, disabled, className }: BookDropzoneProps) {
+export function BookDropzone({
+  onFile,
+  hint = "Opened on your device, never uploaded.",
+  disabled,
+  className,
+}: BookDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   // Counts nested dragenter/dragleave pairs so child elements don't cause flicker.
   const dragDepth = useRef(0);
@@ -60,7 +67,7 @@ export function BookDropzone({ onFile, disabled, className }: BookDropzoneProps)
           {isDragging ? "Drop your book here" : "Drag and drop a PDF or EPUB"}
         </p>
         <p className="text-muted-foreground text-sm">
-          Up to 200 MB. Opened on your device, never uploaded.
+          Up to 200 MB. {hint}
         </p>
       </div>
       <Button disabled={disabled} onClick={() => inputRef.current?.click()}>

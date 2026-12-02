@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { ErrorIcon, ProgressActivityIcon } from "@/components/icons";
 import { BookDropzone } from "@/components/book-dropzone";
+import { LibraryShelf } from "@/components/library/library-shelf";
+import { useLibrary } from "@/components/library/use-library";
 import { Logo } from "@/components/logo";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -30,6 +32,8 @@ export function ReaderApp() {
   const [state, setState] = useState<State>({ status: "idle" });
   const abortRef = useRef<AbortController | null>(null);
   const documentRef = useRef<OpenedDocument | null>(null);
+  const library = useLibrary();
+  const { refresh: refreshLibrary } = library;
 
   const closeDocument = () => {
     abortRef.current?.abort();
@@ -39,7 +43,14 @@ export function ReaderApp() {
 
   useEffect(() => closeDocument, []);
 
-  async function handleFile(file: File) {
+  // Back on the start page, pick up books added to or removed from the folder meanwhile.
+  const idle = state.status === "idle";
+  useEffect(() => {
+    if (idle) void refreshLibrary();
+  }, [idle, refreshLibrary]);
+
+  /** Opens a book; with `save`, it's also copied into the library folder once it opens. */
+  async function handleFile(file: File, { save = true } = {}) {
     closeDocument();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -49,6 +60,7 @@ export function ReaderApp() {
       const document = await openDocument(file, controller.signal);
       documentRef.current = document;
       setState({ status: "ready", document });
+      if (save) void library.add(file);
     } catch (error) {
       if (controller.signal.aborted) return;
       if (error instanceof DocumentOpenError) {
@@ -58,6 +70,11 @@ export function ReaderApp() {
         setState({ status: "idle", error: "Something went wrong while opening this book." });
       }
     }
+  }
+
+  async function openFromLibrary(name: string) {
+    const file = await library.open(name);
+    if (file) await handleFile(file, { save: false });
   }
 
   function reset() {
@@ -75,7 +92,7 @@ export function ReaderApp() {
   }
 
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-10 overflow-auto px-6 py-16 text-center">
+    <main className="flex flex-1 flex-col items-center justify-center-safe gap-10 overflow-auto px-6 py-16 text-center">
       <div className="flex max-w-xl flex-col items-center gap-4">
         <Logo className="mb-2 h-16 w-auto" />
         <h1 className="text-4xl font-semibold tracking-tight text-balance">
@@ -93,7 +110,14 @@ export function ReaderApp() {
             </Button>
           </div>
         ) : (
-          <BookDropzone onFile={handleFile} />
+          <BookDropzone
+            onFile={(file) => handleFile(file)}
+            hint={
+              library.state.status === "ready"
+                ? `Saved to your “${library.state.folder.name}” folder, never uploaded.`
+                : undefined
+            }
+          />
         )}
 
         {state.status === "idle" && state.error && (
@@ -103,6 +127,8 @@ export function ReaderApp() {
             <AlertDescription>{state.error}</AlertDescription>
           </Alert>
         )}
+
+        {state.status === "idle" && <LibraryShelf library={library} onOpen={openFromLibrary} />}
       </div>
     </main>
   );

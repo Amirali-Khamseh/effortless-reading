@@ -67,3 +67,12 @@ describe("followScroll", () => {
     expect(followScroll(VIEW, [])).toBeNull();
   });
 });
+
+describe("followScroll with a measured player", () => {
+  it("keeps the reading line above a taller player", () => {
+    const view: Box = { top: 0, bottom: 800, left: 0, right: 600 };
+    const sentence: Box[] = [{ top: 500, bottom: 520, left: 50, right: 300 }];
+    // With 300px covered, the reading line sits at 35% of the 500px left.
+    expect(followScroll(view, sentence, 300)).toEqual({ top: 500 - 500 * 0.35, left: 0 });
+  });
+});

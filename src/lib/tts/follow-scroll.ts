@@ -5,7 +5,7 @@ export interface Box {
   right: number;
 }
 
-/** Space kept clear at the bottom of the view for the player bar. */
+/** Space kept clear at the bottom of the view for the player, unless the caller measured it. */
 export const BOTTOM_INSET = 96;
 
 /** Where the sentence being read is kept, as a fraction of the visible height. */
@@ -23,16 +23,21 @@ const THRESHOLD = 8;
  * leaves the view. Returns null when no scroll is needed.
  *
  * `view` is the scroll container and `parts` are the sentence's highlight
- * boxes, all in viewport coordinates.
+ * boxes, all in viewport coordinates. `bottomInset` is how much of the view
+ * the player covers.
  */
-export function followScroll(view: Box, parts: Box[]): { top: number; left: number } | null {
+export function followScroll(
+  view: Box,
+  parts: Box[],
+  bottomInset = BOTTOM_INSET,
+): { top: number; left: number } | null {
   if (!parts.length) return null;
   const top = Math.min(...parts.map((part) => part.top));
   const bottom = Math.max(...parts.map((part) => part.bottom));
   const left = Math.min(...parts.map((part) => part.left));
   const right = Math.max(...parts.map((part) => part.right));
 
-  const visibleHeight = view.bottom - view.top - BOTTOM_INSET;
+  const visibleHeight = view.bottom - view.top - bottomInset;
   const readingLine = view.top + visibleHeight * READING_LINE;
   // A sentence taller than the space below the reading line starts near the top instead.
   const fits = bottom - top <= view.top + visibleHeight - readingLine;

@@ -23,7 +23,6 @@ import {
 import type { ReadAloudState } from "@/lib/tts/read-aloud-player";
 
 import { ScrollLockIndicator } from "./scroll-lock-indicator";
-import { Vinyl } from "./vinyl";
 import { SPEEDS, VOICES, type ReadAloudSettings } from "./voices";
 import { Waveform } from "./waveform";
 
@@ -51,6 +50,10 @@ type ReadAloudBarProps = {
  */
 const COMPACT_SELECT = "rounded-full max-sm:px-2.5 max-sm:[&>svg]:hidden";
 
+/** The tile beside the title, in the brand colors. */
+const TILE =
+  "linear-gradient(135deg, var(--primary), color-mix(in oklch, var(--primary), black 55%))";
+
 /** What the player is doing, or nothing before reading starts. */
 function statusText(state: ReadAloudState) {
   if (state.error) return "Couldn't start speech";
@@ -71,10 +74,10 @@ function statusText(state: ReadAloudState) {
 }
 
 /**
- * The read-aloud player: a record sleeve showing whether scrolling is locked,
- * with a record that turns behind it while reading, a waveform that fills in
- * through the book, and the controls, in one row from tablet width. Narrower
- * screens wrap the waveform and settings onto a second row.
+ * The read-aloud player: a tile showing whether scrolling is locked, the
+ * title, a waveform that fills in through the book, and the controls, in one
+ * row from tablet width. Narrower screens wrap the waveform and settings onto
+ * a second row.
  */
 export function ReadAloudBar({
   title,
@@ -109,9 +112,12 @@ export function ReadAloudBar({
       )}
     >
       <div className="flex min-w-40 flex-1 items-center gap-3 md:max-w-52">
-        <Vinyl spinning={playing} size={40}>
-          <ScrollLockIndicator locked={scrollLocked} variant="sleeve" />
-        </Vinyl>
+        <div
+          className="grid size-10 shrink-0 place-items-center rounded-md shadow-sm"
+          style={{ background: TILE }}
+        >
+          <ScrollLockIndicator locked={scrollLocked} variant="tile" />
+        </div>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium" title={title}>
             {title}

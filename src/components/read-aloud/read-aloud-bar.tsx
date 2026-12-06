@@ -1,11 +1,9 @@
 "use client";
 
 import { cn } from "cn";
-import { useState, type Ref } from "react";
+import type { Ref } from "react";
 
 import {
-  KeyboardArrowDownIcon,
-  KeyboardArrowUpIcon,
   PauseIcon,
   PlayArrowIcon,
   ProgressActivityIcon,
@@ -48,29 +46,12 @@ type ReadAloudBarProps = {
 };
 
 /**
- * On phones the speed and voice pickers drop their arrows (and the voice its
- * accent) so both fit beside the playback buttons on a 360px screen.
+ * On phones the speed and voice pickers drop their arrows so both fit beside
+ * the other controls on a 360px screen.
  */
 const COMPACT_SELECT = "rounded-full max-sm:px-2.5 max-sm:[&>svg]:hidden";
 
-const EXPANDED_KEY = "effortless-reading:player-expanded";
-
-function loadExpanded() {
-  try {
-    return localStorage.getItem(EXPANDED_KEY) !== "false";
-  } catch {
-    return true;
-  }
-}
-
-function saveExpanded(expanded: boolean) {
-  try {
-    localStorage.setItem(EXPANDED_KEY, String(expanded));
-  } catch {
-    // Storage can be unavailable (private mode); the player just opens expanded.
-  }
-}
-
+/** What the player is doing, or nothing before reading starts. */
 function statusText(state: ReadAloudState) {
   if (state.error) return "Couldn't start speech";
   switch (state.status) {
@@ -85,14 +66,15 @@ function statusText(state: ReadAloudState) {
     case "paused":
       return "Paused";
     default:
-      return "Press play to listen";
+      return "";
   }
 }
 
 /**
- * The read-aloud player: a now-playing card with the book's sleeve, a record
- * that turns while reading and a waveform that fills in through the book. It
- * folds down to a single row to show more of the page.
+ * The read-aloud player: a record sleeve showing whether scrolling is locked,
+ * with a record that turns behind it while reading, a waveform that fills in
+ * through the book, and the controls, in one row from tablet width. Narrower
+ * screens wrap the waveform and settings onto a second row.
  */
 export function ReadAloudBar({
   title,
@@ -110,177 +92,141 @@ export function ReadAloudBar({
   className,
   ref,
 }: ReadAloudBarProps) {
-  const [expanded, setExpanded] = useState(loadExpanded);
   const active = state.status !== "idle";
   const busy = state.status === "loading" || state.status === "buffering";
   const playing = state.status === "playing" || state.status === "buffering";
   const canSkip = active && state.status !== "loading";
   const voice = VOICES.find((v) => v.id === settings.voice);
 
-  const toggleExpanded = () => {
-    setExpanded(!expanded);
-    saveExpanded(!expanded);
-  };
-
-  const status = (
-    <span role="status" title={state.error ?? undefined} className="block truncate">
-      {statusText(state)}
-    </span>
-  );
-
-  const playButton = (large: boolean) => (
-    <Button
-      size="icon"
-      className={cn(
-        "rounded-full",
-        large ? "size-12 [&_svg:not([class*='size-'])]:size-6" : "pointer-coarse:size-10",
-      )}
-      aria-label={playing ? "Pause" : "Read aloud"}
-      onClick={onToggle}
-    >
-      {busy ? (
-        <ProgressActivityIcon className="animate-spin" />
-      ) : playing ? (
-        <PauseIcon />
-      ) : (
-        <PlayArrowIcon />
-      )}
-    </Button>
-  );
-
-  const skipButton = (direction: "previous" | "next") => (
-    <Button
-      variant="ghost"
-      size="icon-sm"
-      className={TOUCH_ICON_BUTTON}
-      aria-label={direction === "previous" ? "Previous sentence" : "Next sentence"}
-      disabled={!canSkip}
-      onClick={direction === "previous" ? onPrevious : onNext}
-    >
-      {direction === "previous" ? <SkipPreviousIcon /> : <SkipNextIcon />}
-    </Button>
-  );
-
-  const expandButton = (
-    <Button
-      variant="ghost"
-      size="icon-sm"
-      className={TOUCH_ICON_BUTTON}
-      aria-label={expanded ? "Minimize player" : "Expand player"}
-      title={expanded ? "Minimize player" : "Expand player"}
-      onClick={toggleExpanded}
-    >
-      {expanded ? <KeyboardArrowDownIcon /> : <KeyboardArrowUpIcon />}
-    </Button>
-  );
-
-  const card = cn(
-    "bg-background/95 absolute inset-x-3 bottom-3 z-10 mx-auto border shadow-lg backdrop-blur sm:bottom-4",
-    className,
-  );
-
-  if (!expanded) {
-    return (
-      <div
-        ref={ref}
-        role="toolbar"
-        aria-label="Read aloud"
-        className={cn(card, "flex max-w-sm items-center gap-1 rounded-full p-1.5 pl-3")}
-      >
-        <Vinyl title={title} spinning={playing} size={28} className="mr-1" />
-        <ScrollLockIndicator locked={scrollLocked} />
-        <div className="text-muted-foreground min-w-0 flex-1 pr-1.5 text-sm">{status}</div>
-        {skipButton("previous")}
-        {playButton(false)}
-        {skipButton("next")}
-        {expandButton}
-      </div>
-    );
-  }
-
   return (
     <div
       ref={ref}
       role="toolbar"
       aria-label="Read aloud"
-      className={cn(card, "max-w-md rounded-2xl p-4 pb-3")}
+      className={cn(
+        "bg-background/95 absolute inset-x-3 bottom-3 z-10 mx-auto flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border p-2 shadow-lg backdrop-blur sm:bottom-4 md:flex-nowrap",
+        className,
+      )}
     >
-      <div className="flex items-start gap-4">
-        <Vinyl title={title} spinning={playing} size={64} />
-        <div className="min-w-0 flex-1 self-center">
-          <p className="truncate font-semibold" title={title}>
+      <div className="flex min-w-40 flex-1 items-center gap-3 md:max-w-52">
+        <Vinyl spinning={playing} size={40}>
+          <ScrollLockIndicator locked={scrollLocked} variant="sleeve" />
+        </Vinyl>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium" title={title}>
             {title}
           </p>
-          <div className="text-muted-foreground text-sm">{status}</div>
-          <p className="text-muted-foreground truncate text-xs">
-            {voice ? `${voice.label} (${voice.accent})` : settings.voice} · {settings.speed}×
+          <p
+            role="status"
+            title={state.error ?? undefined}
+            className="text-muted-foreground truncate text-xs empty:hidden"
+          >
+            {statusText(state)}
           </p>
         </div>
-        <div className="-mt-1 -mr-1 flex items-center">
-          <ScrollLockIndicator locked={scrollLocked} />
-          {expandButton}
-        </div>
       </div>
 
-      <Waveform
-        className="mt-4"
-        seed={title}
-        progress={pageCount ? page / pageCount : 0}
-        label="Place in the book"
-      />
-      <div className="text-muted-foreground mt-1.5 flex justify-between text-xs tabular-nums">
-        <span>Page {page}</span>
-        <span>
-          {pageCount} {pageCount === 1 ? "page" : "pages"}
-        </span>
+      <div className="flex items-center gap-1">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className={TOUCH_ICON_BUTTON}
+          aria-label="Previous sentence"
+          disabled={!canSkip}
+          onClick={onPrevious}
+        >
+          <SkipPreviousIcon />
+        </Button>
+        <Button
+          size="icon"
+          className="size-10 rounded-full [&_svg:not([class*='size-'])]:size-5"
+          aria-label={playing ? "Pause" : "Read aloud"}
+          onClick={onToggle}
+        >
+          {busy ? (
+            <ProgressActivityIcon className="animate-spin" />
+          ) : playing ? (
+            <PauseIcon />
+          ) : (
+            <PlayArrowIcon />
+          )}
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className={TOUCH_ICON_BUTTON}
+          aria-label="Next sentence"
+          disabled={!canSkip}
+          onClick={onNext}
+        >
+          <SkipNextIcon />
+        </Button>
       </div>
 
-      <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-        <div className="flex items-center gap-1 justify-self-start">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className={cn("max-[22rem]:hidden", TOUCH_ICON_BUTTON)}
-            aria-label="Stop"
-            disabled={!active}
-            onClick={onStop}
-          >
-            <StopIcon />
-          </Button>
-          <Select
-            value={String(settings.speed)}
-            onValueChange={(value) => value && onSpeedChange(Number(value))}
-          >
-            <SelectTrigger
-              size="sm"
-              className={cn("sm:w-20", COMPACT_SELECT, TOUCH_SELECT)}
-              aria-label="Speed"
-            >
-              <SelectValue>{() => `${settings.speed}×`}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {SPEEDS.map((speed) => (
-                <SelectItem key={speed} value={String(speed)}>
-                  {speed}×
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+      {/*
+        Below tablet width the waveform moves to the last row: on its own on
+        small tablets, beside the settings on phones, where it shows every
+        other bar and leaves the page numbers to the toolbar.
+      */}
+      <div className="text-muted-foreground flex min-w-0 items-center gap-2 text-xs tabular-nums max-md:order-last max-sm:flex-1 max-sm:basis-20 sm:max-md:basis-full sm:max-md:px-1 md:min-w-28 md:flex-1">
+        <span className="shrink-0 max-sm:hidden">{page}</span>
+        <Waveform
+          className="min-w-0 flex-1 max-sm:gap-0.5 max-sm:[&>span:nth-child(even)]:hidden"
+          seed={title}
+          progress={pageCount ? page / pageCount : 0}
+          label={`Page ${page} of ${pageCount}`}
+        />
+        <span className="shrink-0 max-sm:hidden">{pageCount}</span>
+      </div>
 
-        <div className="flex items-center gap-2">
-          {skipButton("previous")}
-          {playButton(true)}
-          {skipButton("next")}
-        </div>
-
+      <div className="flex items-center gap-1">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className={TOUCH_ICON_BUTTON}
+          aria-label="Stop"
+          disabled={!active}
+          onClick={onStop}
+        >
+          <StopIcon />
+        </Button>
+        <Select
+          value={String(settings.speed)}
+          onValueChange={(value) => value && onSpeedChange(Number(value))}
+        >
+          <SelectTrigger
+            size="sm"
+            className={cn("sm:w-20", COMPACT_SELECT, TOUCH_SELECT)}
+            aria-label="Speed"
+          >
+            <SelectValue>{() => `${settings.speed}×`}</SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {SPEEDS.map((speed) => (
+              <SelectItem key={speed} value={String(speed)}>
+                {speed}×
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <Select value={settings.voice} onValueChange={(value) => value && onVoiceChange(value)}>
           <SelectTrigger
             size="sm"
-            className={cn("justify-self-end sm:w-32", COMPACT_SELECT, TOUCH_SELECT)}
+            className={cn("sm:w-24 lg:w-32", COMPACT_SELECT, TOUCH_SELECT)}
             aria-label="Voice"
           >
-            <SelectValue>{() => voice?.label ?? settings.voice}</SelectValue>
+            <SelectValue>
+              {() =>
+                voice ? (
+                  <>
+                    {voice.label}
+                    <span className="max-lg:hidden">({voice.accent})</span>
+                  </>
+                ) : (
+                  settings.voice
+                )
+              }
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             {VOICES.map((voice) => (

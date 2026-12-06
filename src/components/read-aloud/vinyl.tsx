@@ -1,12 +1,13 @@
 import { cn } from "cn";
+import type { ReactNode } from "react";
 
 type VinylProps = {
-  /** The book's title; its first letter goes on the sleeve. */
-  title: string;
   /** Whether the record turns. Pausing stops it where it is. */
   spinning: boolean;
   /** Height of the sleeve in pixels; the record peeks out to its right. */
   size: number;
+  /** What's printed on the sleeve. */
+  children?: ReactNode;
   className?: string;
 };
 
@@ -22,19 +23,12 @@ const GROOVES = [
 const SLEEVE =
   "linear-gradient(135deg, var(--primary), color-mix(in oklch, var(--primary), black 55%))";
 
-function initial(title: string) {
-  return title.match(/[\p{L}\p{N}]/u)?.[0]?.toUpperCase() ?? "";
-}
-
-/** A record sleeve for the book, with the record turning behind it while reading. */
-export function Vinyl({ title, spinning, size, className }: VinylProps) {
+/** A record sleeve with the record turning behind it while reading. */
+export function Vinyl({ spinning, size, children, className }: VinylProps) {
   return (
-    <div
-      aria-hidden
-      className={cn("relative shrink-0", className)}
-      style={{ width: size * (1 + PEEK), height: size }}
-    >
+    <div className={cn("relative shrink-0", className)} style={{ width: size * (1 + PEEK), height: size }}>
       <div
+        aria-hidden
         className={cn(
           "absolute top-[4%] aspect-square h-[92%] rounded-full shadow-md ring-1 ring-white/10",
           // Slower with reduced motion, but still turning so reading visibly runs.
@@ -56,12 +50,7 @@ export function Vinyl({ title, spinning, size, className }: VinylProps) {
         className="relative grid aspect-square h-full place-items-center overflow-hidden rounded-md shadow-sm"
         style={{ background: SLEEVE }}
       >
-        <span
-          className="font-semibold text-white drop-shadow-sm"
-          style={{ fontSize: size * 0.42, lineHeight: 1 }}
-        >
-          {initial(title)}
-        </span>
+        {children}
       </div>
     </div>
   );

@@ -9,7 +9,6 @@ import {
   ProgressActivityIcon,
   SkipNextIcon,
   SkipPreviousIcon,
-  StopIcon,
 } from "@/components/icons";
 import { TOUCH_ICON_BUTTON, TOUCH_SELECT } from "@/components/touch-targets";
 import { Button } from "@/components/ui/button";
@@ -37,7 +36,6 @@ type ReadAloudBarProps = {
   onToggle: () => void;
   onNext: () => void;
   onPrevious: () => void;
-  onStop: () => void;
   onVoiceChange: (voice: string) => void;
   onSpeedChange: (speed: number) => void;
   className?: string;
@@ -89,7 +87,6 @@ export function ReadAloudBar({
   onToggle,
   onNext,
   onPrevious,
-  onStop,
   onVoiceChange,
   onSpeedChange,
   className,
@@ -186,16 +183,6 @@ export function ReadAloudBar({
       </div>
 
       <div className="flex items-center gap-1">
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className={TOUCH_ICON_BUTTON}
-          aria-label="Stop"
-          disabled={!active}
-          onClick={onStop}
-        >
-          <StopIcon />
-        </Button>
         <Select
           value={String(settings.speed)}
           onValueChange={(value) => value && onSpeedChange(Number(value))}

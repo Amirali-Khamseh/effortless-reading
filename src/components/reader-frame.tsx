@@ -121,7 +121,6 @@ export function ReaderFrame({
             onToggle={readAloud.toggle}
             onNext={readAloud.next}
             onPrevious={readAloud.previous}
-            onStop={readAloud.stop}
             onVoiceChange={readAloud.setVoice}
             onSpeedChange={readAloud.setSpeed}
           />

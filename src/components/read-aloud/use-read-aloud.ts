@@ -62,7 +62,6 @@ export function useReadAloud(
     toggle: () => sessionRef.current?.toggle(),
     next: () => void sessionRef.current?.player.next(),
     previous: () => void sessionRef.current?.player.previous(),
-    stop: () => sessionRef.current?.player.stop(),
     handleClick: (event: MouseEvent) => void sessionRef.current?.handleClick(event),
   };
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 
 import { CloseIcon, FullscreenExitIcon, FullscreenIcon } from "@/components/icons";
 import { ReadAloudBar } from "@/components/read-aloud/read-aloud-bar";
@@ -12,6 +12,9 @@ import { useAutoHideControls, useFocusMode } from "@/components/use-focus-mode";
 
 type ReaderFrameProps = {
   title: string;
+  /** The page in view and how many there are. */
+  page: number;
+  pageCount: number;
   onClose: () => void;
   readAloud: ReadAloud;
   /** Navigation and zoom controls for the toolbar. */
@@ -24,9 +27,20 @@ type ReaderFrameProps = {
  * What every open book has around its pages: the toolbar with the title,
  * focus mode and close buttons, and the read-aloud bar over the pages.
  */
-export function ReaderFrame({ title, onClose, readAloud, controls, children }: ReaderFrameProps) {
+export function ReaderFrame({
+  title,
+  page,
+  pageCount,
+  onClose,
+  readAloud,
+  controls,
+  children,
+}: ReaderFrameProps) {
   const focusMode = useFocusMode();
   const controlsRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const playerRef = useRef<HTMLDivElement>(null);
+  usePlayerInset(stageRef, playerRef);
   const controlsHidden = useAutoHideControls(focusMode.focused, controlsRef);
   const fadeControls = cn(
     "transition-opacity duration-300",
@@ -75,7 +89,7 @@ export function ReaderFrame({ title, onClose, readAloud, controls, children }: R
         </Button>
       </div>
 
-      <div className="bg-muted relative min-h-0 flex-1">
+      <div ref={stageRef} className="bg-muted relative min-h-0 flex-1">
         {children}
         <div ref={controlsRef} className="contents">
           {focusMode.focused && (
@@ -96,14 +110,17 @@ export function ReaderFrame({ title, onClose, readAloud, controls, children }: R
             </Button>
           )}
           <ReadAloudBar
+            ref={playerRef}
             className={fadeControls}
+            title={title}
+            page={page}
+            pageCount={pageCount}
             state={readAloud.state}
             settings={readAloud.settings}
             scrollLocked={readAloud.scrollLocked}
             onToggle={readAloud.toggle}
             onNext={readAloud.next}
             onPrevious={readAloud.previous}
-            onStop={readAloud.stop}
             onVoiceChange={readAloud.setVoice}
             onSpeedChange={readAloud.setSpeed}
           />
@@ -111,4 +128,29 @@ export function ReaderFrame({ title, onClose, readAloud, controls, children }: R
       </div>
     </div>
   );
+}
+
+/**
+ * Keeps `--player-inset` on the stage set to how much of its bottom the player
+ * covers, so the pages leave room below the last one and reading aloud keeps
+ * the sentence above the player, whether it is folded or not.
+ */
+function usePlayerInset(
+  stageRef: RefObject<HTMLElement | null>,
+  playerRef: RefObject<HTMLElement | null>,
+) {
+  useEffect(() => {
+    const stage = stageRef.current;
+    const player = playerRef.current;
+    if (!stage || !player) return;
+    const update = () => {
+      const inset = stage.getBoundingClientRect().bottom - player.getBoundingClientRect().top;
+      stage.style.setProperty("--player-inset", `${Math.max(0, Math.round(inset))}px`);
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(stage);
+    observer.observe(player);
+    // Folding the player keeps the same element, so the observer sees it resize.
+    return () => observer.disconnect();
+  }, [stageRef, playerRef]);
 }

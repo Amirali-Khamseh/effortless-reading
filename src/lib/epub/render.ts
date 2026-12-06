@@ -21,10 +21,10 @@ export type ReadingLocation = {
 const BASE_CSS = `
 :host {
   display: block;
-  padding: 1rem 0 5rem;
+  padding: 1rem 0 calc(var(--player-inset, 4rem) + 1rem);
 }
 @media (width < 40rem) {
-  :host { padding: 0 0 9rem; }
+  :host { padding-top: 0; }
 }
 .epub-page {
   box-sizing: border-box;

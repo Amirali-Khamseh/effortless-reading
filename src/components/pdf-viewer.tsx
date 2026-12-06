@@ -227,7 +227,11 @@ export function PdfViewer({ pdf, title, onClose }: PdfViewerProps) {
   );
 
   return (
-    <ReaderFrame title={title} onClose={onClose} readAloud={readAloud} controls={controls}>
+    <ReaderFrame
+      title={title}
+      page={page}
+      pageCount={pageCount}
+      onClose={onClose} readAloud={readAloud} controls={controls}>
       <div
         ref={containerRef}
         // `isolate` keeps PDF.js link layers (z-index in the hundreds) under the controls.

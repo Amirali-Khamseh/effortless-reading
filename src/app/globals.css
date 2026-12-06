@@ -154,16 +154,10 @@
   overflow: hidden;
 }
 
-/* Leave room below the last page for the read-aloud bar. Phones get more, as
-   the bar takes two rows there (three on the narrowest screens). */
+/* Leave room below the last page for the read-aloud player, which the reader
+   measures into --player-inset (it is taller when expanded). */
 .pdfViewer {
-  padding-bottom: 5rem;
-}
-
-@media (width < 40rem) {
-  .pdfViewer {
-    padding-bottom: 9rem;
-  }
+  padding-bottom: calc(var(--player-inset, 4rem) + 1rem);
 }
 
 /* Blue light filter: a warm layer multiplied over the whole screen, which

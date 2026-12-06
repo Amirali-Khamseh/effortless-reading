@@ -263,7 +263,11 @@ export function EpubViewer({ book, title, onClose }: EpubViewerProps) {
   );
 
   return (
-    <ReaderFrame title={title} onClose={onClose} readAloud={readAloud} controls={controls}>
+    <ReaderFrame
+      title={title}
+      page={page}
+      pageCount={pageCount}
+      onClose={onClose} readAloud={readAloud} controls={controls}>
       <div
         ref={containerRef}
         className="absolute inset-0 overflow-auto [scrollbar-gutter:stable] sm:px-4"

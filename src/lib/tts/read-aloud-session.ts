@@ -9,6 +9,9 @@ import {
 } from "./read-aloud-player";
 import { TtsClient } from "./tts-client";
 
+/** Room left between the sentence being read and the top of the player. */
+const EDGE_GAP = 16;
+
 /** Something on screen: a highlight element or a range of text. */
 export type Measurable = Pick<Element, "getBoundingClientRect" | "getClientRects">;
 
@@ -145,9 +148,12 @@ export class ReadAloudSession {
 
   /** Scrolls the page along with the reading (see `followScroll`). */
   private keepInView(elements: Measurable[]) {
+    // The reader measures the player into this property (see ReaderFrame).
+    const inset = parseFloat(getComputedStyle(this.container).getPropertyValue("--player-inset"));
     const delta = followScroll(
       this.container.getBoundingClientRect(),
       elements.map((element) => element.getBoundingClientRect()),
+      Number.isFinite(inset) ? inset + EDGE_GAP : undefined,
     );
     if (!delta) return;
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

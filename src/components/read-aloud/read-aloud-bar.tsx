@@ -142,7 +142,7 @@ export function ReadAloudBar({
         </Button>
         <Button
           size="icon"
-          className="size-10 rounded-full [&_svg:not([class*='size-'])]:size-5"
+          className="size-10 rounded-full text-white [&_svg:not([class*='size-'])]:size-5"
           aria-label={playing ? "Pause" : "Read aloud"}
           onClick={onToggle}
         >

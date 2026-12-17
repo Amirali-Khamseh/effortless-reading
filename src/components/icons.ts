@@ -14,6 +14,7 @@ export { default as KeyboardArrowDownIcon } from "@material-symbols/svg-400/roun
 export { default as KeyboardArrowUpIcon } from "@material-symbols/svg-400/rounded/keyboard_arrow_up.svg";
 export { default as LibraryBooksIcon } from "@material-symbols/svg-400/rounded/library_books.svg";
 export { default as LightModeIcon } from "@material-symbols/svg-400/rounded/light_mode.svg";
+export { default as LockIcon } from "@material-symbols/svg-400/rounded/lock.svg";
 export { default as MenuBookIcon } from "@material-symbols/svg-400/rounded/menu_book.svg";
 export { default as NightlightIcon } from "@material-symbols/svg-400/rounded/nightlight.svg";
 export { default as PauseIcon } from "@material-symbols/svg-400/rounded/pause.svg";

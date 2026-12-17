@@ -46,7 +46,8 @@ export function LibraryShelf({ library, onOpen }: LibraryShelfProps) {
   // Kept after closing so the dialog's text doesn't vanish while it fades out.
   const [removal, setRemoval] = useState({ name: "", open: false });
 
-  if (state.status === "checking") return null;
+  // Browsers without folder access just don't show a library.
+  if (state.status === "checking" || state.status === "unsupported") return null;
 
   const errorAlert = error && (
     <Alert variant="destructive">
@@ -54,14 +55,6 @@ export function LibraryShelf({ library, onOpen }: LibraryShelfProps) {
       <AlertDescription>{error}</AlertDescription>
     </Alert>
   );
-
-  if (state.status === "unsupported") {
-    return (
-      <p className="text-muted-foreground text-sm text-balance">
-        To keep your books in a folder on your computer, open this page in Chrome or Edge.
-      </p>
-    );
-  }
 
   if (state.status === "no-folder" || state.status === "locked") {
     const locked = state.status === "locked";

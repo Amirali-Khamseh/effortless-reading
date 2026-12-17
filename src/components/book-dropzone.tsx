@@ -70,8 +70,12 @@ export function BookDropzone({
           Up to 200 MB. {hint}
         </p>
       </div>
-      <Button disabled={disabled} onClick={() => inputRef.current?.click()}>
-        Choose a book
+      <Button
+        disabled={disabled}
+        onClick={() => inputRef.current?.click()}
+        className="text-white"
+      >
+        Upload your book
       </Button>
       <input
         ref={inputRef}

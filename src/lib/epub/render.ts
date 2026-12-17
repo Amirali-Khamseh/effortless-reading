@@ -2,9 +2,9 @@
  * Shows an EPUB as a column of pages, one per content document, inside a
  * shadow root so the book's styles and the app's styles stay apart.
  *
- * Books are untrusted: scripts, frames and event handlers are removed, and
- * resources outside the book (remote images, fonts) aren't loaded, so opening
- * a book never contacts another site.
+ * Books are untrusted: scripts, frames and event handlers are removed, only
+ * the book's own media (images, audio, video, fonts) is loaded, and nothing
+ * outside the book is, so opening a book never contacts another site.
  */
 
 import { parseContent, type EpubBook } from "./book";
@@ -54,16 +54,27 @@ const REMOVED = new Set([
   "script", "iframe", "frame", "frameset", "object", "embed", "applet",
   "base", "meta", "link", "style", "title", "head",
 ]);
-const DROPPED_ATTRIBUTES = new Set(["srcset", "ping", "action", "formaction", "srcdoc", "autoplay"]);
+const DROPPED_ATTRIBUTES = new Set([
+  "srcset", "ping", "action", "formaction", "srcdoc", "autoplay", "autofocus",
+  // Popovers and dialogs open over the whole app, not just the page.
+  "popover", "popovertarget", "popovertargetaction", "commandfor", "command", "interestfor",
+]);
 const RESOURCE_ATTRIBUTES = new Set(["src", "poster", "background"]);
 const UNSAFE_URL = /^\s*(?:javascript|vbscript|data:text\/html)/i;
+/** Where links out of the book may go. Others could open an app on the reader's computer. */
+const SAFE_LINK = /^(?:https?|mailto|tel):/i;
 
+/** The only kinds of files loaded from a book. */
+const MEDIA_TYPE = /^(?:image|audio|video|font)\/[\w.+-]+$/;
 const TYPES: Record<string, string> = {
   jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif",
-  webp: "image/webp", avif: "image/avif", svg: "image/svg+xml", css: "text/css",
+  webp: "image/webp", avif: "image/avif", svg: "image/svg+xml",
   ttf: "font/ttf", otf: "font/otf", woff: "font/woff", woff2: "font/woff2",
   mp3: "audio/mpeg", m4a: "audio/mp4", mp4: "video/mp4",
 };
+
+/** Submitting a book's form would reload the app. */
+const blockSubmit = (event: Event) => event.preventDefault();
 
 /** Points the book's `html` and `body` styles at the elements that stand in for them. */
 export function scopeSelector(selector: string) {
@@ -90,6 +101,7 @@ export class EpubView {
     host: HTMLElement,
   ) {
     this.root = host.shadowRoot ?? host.attachShadow({ mode: "open" });
+    this.root.addEventListener("submit", blockSubmit);
     this.sectionIndex = new Map(book.sections.map((path, index) => [path, index]));
   }
 
@@ -229,6 +241,7 @@ export class EpubView {
   }
 
   destroy() {
+    this.root.removeEventListener("submit", blockSubmit);
     this.root.replaceChildren();
     this.root.adoptedStyleSheets = [];
     if (this.fontSheet) {
@@ -250,15 +263,24 @@ export class EpubView {
     this.container.scrollTop += top;
   }
 
-  /** A blob URL for a file in the book, or null if there's no such file. */
+  /**
+   * A URL for a media file in the book, or null if there's no such file or it
+   * isn't media. Blob URLs share the app's origin, so a page or an SVG with a
+   * script, opened in a tab of its own, would run as the app. Only media gets
+   * one, and SVGs become data: URLs, which get an origin of their own.
+   */
   private resourceUrl(path: string): string | null {
     if (this.urls.has(path)) return this.urls.get(path)!;
     const bytes = this.book.file(path);
-    const type =
-      this.book.mediaTypes.get(path) ?? TYPES[path.split(".").pop()?.toLowerCase() ?? ""] ?? "";
-    const url = bytes
-      ? URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type }))
-      : null;
+    // A book can claim any type for a file, so a type that isn't media is ignored.
+    const type = [this.book.mediaTypes.get(path), TYPES[path.split(".").pop()?.toLowerCase() ?? ""]]
+      .find((candidate) => candidate && MEDIA_TYPE.test(candidate));
+    let url: string | null = null;
+    if (bytes && type === "image/svg+xml") {
+      url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(decodeText(bytes))}`;
+    } else if (bytes && type) {
+      url = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type }));
+    }
     this.urls.set(path, url);
     return url;
   }
@@ -396,6 +418,10 @@ export class EpubView {
   private wireLink(link: Element, attribute: Attr, path: string) {
     const href = attribute.value.trim();
     if (isExternal(href)) {
+      if (!SAFE_LINK.test(href)) {
+        link.removeAttributeNode(attribute);
+        return;
+      }
       link.setAttribute("target", "_blank");
       link.setAttribute("rel", "noopener noreferrer nofollow");
       return;

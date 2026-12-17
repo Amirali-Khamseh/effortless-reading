@@ -1,4 +1,9 @@
-# Effortless Reading
+<h1 align="center">I hate reading books, so I make them read themselves</h1>
+
+I couldn't find a product that shows the text of a book while narrating it
+(FREEEEEEEEEEEE, of course), so I made one, and you can use it too.
+
+## Effortless Reading
 
 Open a PDF or EPUB, read it in a clean, distraction-free view, and listen to it
 with free text-to-speech that runs entirely in your browser.
@@ -15,14 +20,23 @@ with free text-to-speech that runs entirely in your browser.
   as it is read. Running headers, page numbers and code listings are skipped.
   No API keys or servers: the model (about 326 MB with WebGPU, 92 MB without)
   is downloaded once from Hugging Face and cached by the browser.
+- **Your library.** Keep your books in a folder on your computer and open them
+  from the start page (Chrome and Edge).
+- **Easy on the eyes.** Dark theme, a blue light filter and a focus mode that
+  hides everything but the page. Books reopen where you left off.
+- **Safe to open.** Scripts in a book never run, and a book can't load
+  anything from other sites.
 
 ## Roadmap
 
 - [x] PDF upload and page viewer
 - [x] EPUB support
-- [ ] Reading mode (light/sepia/dark themes, outline, resume position)
 - [x] Text-to-speech with sentence highlighting
-- [ ] Local library
+- [x] Local library
+- [x] Dark theme, blue light filter and focus mode
+- [x] Resume where you left off
+- [ ] Sepia theme
+- [ ] PDF outline
 
 ## Getting started
 

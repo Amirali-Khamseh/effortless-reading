@@ -270,7 +270,9 @@ export function EpubViewer({ book, title, onClose }: EpubViewerProps) {
       onClose={onClose} readAloud={readAloud} controls={controls}>
       <div
         ref={containerRef}
-        className="absolute inset-0 overflow-auto [scrollbar-gutter:stable] sm:px-4"
+        // Containment keeps the book's fixed or stacked elements inside this
+        // view, so a book can't cover the toolbar or the player.
+        className="absolute inset-0 overflow-auto contain-content [scrollbar-gutter:stable] sm:px-4"
         onClick={(event) => {
           const link = view?.linkAt(event.nativeEvent);
           if (link) {
